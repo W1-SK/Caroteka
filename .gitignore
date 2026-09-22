@@ -1,0 +1,32 @@
+# Build output
+bin/
+obj/
+TestResults/
+*.trx
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+# Local secrets and environment
+.env*
+!.env.example
+appsettings.*.local.json
+
+# Imported data and generated documents
+data/
+*.pdf
+
+# Licensed source data (never committed; passed to the importer by path)
+5etools/
+CeskeData/
+CeskePDF/
+
+# Keys and secrets
+*.pfx
+*.key
+*.pem
+secrets.json
