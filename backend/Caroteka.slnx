@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Caroteka.Api/Caroteka.Api.csproj" />
+    <Project Path="src/Caroteka.Domain/Caroteka.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Caroteka.Tests.Integration/Caroteka.Tests.Integration.csproj" />
+    <Project Path="tests/Caroteka.Tests.Unit/Caroteka.Tests.Unit.csproj" />
+  </Folder>
+</Solution>
