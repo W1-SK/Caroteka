@@ -1,9 +1,9 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Caroteka.Tests.Integration.Infrastructure;
 
 namespace Caroteka.Tests.Integration;
 
-public class HostSmokeTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class HostSmokeTests(CarotekaApiFactory factory) : IClassFixture<CarotekaApiFactory>
 {
     [Fact]
     public async Task Host_starts_and_returns_404_for_unknown_route()

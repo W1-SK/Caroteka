@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Caroteka.Api\Caroteka.Api.csproj" />
     <ProjectReference Include="..\..\src\Caroteka.Domain\Caroteka.Domain.csproj" />
   </ItemGroup>
 </Project>
