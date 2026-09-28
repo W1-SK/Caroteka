@@ -1,0 +1,17 @@
+using Caroteka.Domain;
+
+namespace Caroteka.Api.Infrastructure.Errors;
+
+public sealed record ExceptionProblem(int Status, string Title, bool ExposeMessage);
+
+public static class ExceptionProblemMapping
+{
+    public static ExceptionProblem For(Exception exception) => exception switch
+    {
+        DomainException => new(StatusCodes.Status422UnprocessableEntity, "The request violates a business rule.", true),
+        NotFoundException => new(StatusCodes.Status404NotFound, "The resource was not found.", true),
+        ForbiddenException => new(StatusCodes.Status403Forbidden, "Access to the resource is forbidden.", true),
+        BadHttpRequestException badRequest => new(badRequest.StatusCode, "The request could not be processed.", false),
+        _ => new(StatusCodes.Status500InternalServerError, "An unexpected error occurred.", false),
+    };
+}

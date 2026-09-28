@@ -54,10 +54,18 @@ public static class RateLimitingSetup
             context.HttpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
         }
 
-        await TypedResults.Problem(
-                statusCode: StatusCodes.Status429TooManyRequests,
-                title: "Too many requests.",
-                detail: "The request rate limit was exceeded. Try again later.")
-            .ExecuteAsync(context.HttpContext);
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+
+        var problemDetails = context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
+        await problemDetails.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context.HttpContext,
+            ProblemDetails =
+            {
+                Status = StatusCodes.Status429TooManyRequests,
+                Title = "Too many requests.",
+                Detail = "The request rate limit was exceeded. Try again later.",
+            },
+        });
     }
 }

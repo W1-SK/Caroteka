@@ -1,4 +1,5 @@
 using Caroteka.Api.Infrastructure.Configuration;
+using Caroteka.Api.Infrastructure.Correlation;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Options;
 
@@ -19,7 +20,7 @@ public static class CorsSetup
                     .AllowAnyHeader()
                     .AllowAnyMethod()
                     .AllowCredentials()
-                    .WithExposedHeaders("Retry-After")));
+                    .WithExposedHeaders("Retry-After", CorrelationId.HeaderName)));
 
         return services;
     }

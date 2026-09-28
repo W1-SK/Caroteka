@@ -26,7 +26,10 @@ public class RateLimitingTests
         rejected.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
         rejected.Headers.RetryAfter?.Delta.ShouldNotBeNull();
         rejected.Headers.RetryAfter!.Delta!.Value.ShouldBeGreaterThan(TimeSpan.Zero);
-        (await rejected.Content.ReadAsStringAsync(cancellationToken)).ShouldContain("\"status\":429");
+        var problem = await ProblemJson.ReadAsync(rejected);
+        problem.GetProperty("status").GetInt32().ShouldBe(429);
+        problem.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
+        problem.GetProperty("correlationId").GetString().ShouldBe(rejected.Headers.GetValues("X-Correlation-Id").Single());
     }
 
     [Fact]

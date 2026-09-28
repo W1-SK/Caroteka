@@ -1,4 +1,6 @@
 using Caroteka.Api.Infrastructure.Configuration;
+using Caroteka.Api.Infrastructure.Correlation;
+using Caroteka.Api.Infrastructure.Errors;
 using Caroteka.Api.Infrastructure.Health;
 using Caroteka.Api.Infrastructure.Persistence;
 using Caroteka.Api.Infrastructure.Security;
@@ -11,12 +13,15 @@ builder.Services.AddTrustedProxies();
 builder.Services.AddClientRateLimiting();
 builder.Services.AddFrontendCors();
 builder.Services.AddHealthEndpoints();
-builder.Services.AddProblemDetails();
+builder.Services.AddApiProblemDetails();
 builder.Services.AddControllers();
 
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseCorrelationId();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (!app.Environment.IsDevelopment())
 {
