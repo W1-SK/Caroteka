@@ -2,8 +2,10 @@ using Caroteka.Api.Infrastructure.Configuration;
 using Caroteka.Api.Infrastructure.Correlation;
 using Caroteka.Api.Infrastructure.Errors;
 using Caroteka.Api.Infrastructure.Health;
+using Caroteka.Api.Infrastructure.OpenApi;
 using Caroteka.Api.Infrastructure.Persistence;
 using Caroteka.Api.Infrastructure.Security;
+using Caroteka.Api.Infrastructure.Validation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,7 +16,8 @@ builder.Services.AddClientRateLimiting();
 builder.Services.AddFrontendCors();
 builder.Services.AddHealthEndpoints();
 builder.Services.AddApiProblemDetails();
-builder.Services.AddControllers();
+builder.Services.AddApiDocumentation();
+builder.Services.AddApiControllers();
 
 var app = builder.Build();
 
@@ -29,6 +32,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseSecurityHeaders();
+app.UseApiDocumentation();
 app.UseRouting();
 app.UseCors(CorsSetup.FrontendPolicy);
 app.UseRateLimiter();

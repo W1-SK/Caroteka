@@ -1,4 +1,5 @@
 using Caroteka.Domain;
+using FluentValidation;
 
 namespace Caroteka.Api.Infrastructure.Errors;
 
@@ -8,6 +9,7 @@ public static class ExceptionProblemMapping
 {
     public static ExceptionProblem For(Exception exception) => exception switch
     {
+        ValidationException => new(StatusCodes.Status422UnprocessableEntity, "One or more validation errors occurred.", false),
         DomainException => new(StatusCodes.Status422UnprocessableEntity, "The request violates a business rule.", true),
         NotFoundException => new(StatusCodes.Status404NotFound, "The resource was not found.", true),
         ForbiddenException => new(StatusCodes.Status403Forbidden, "Access to the resource is forbidden.", true),

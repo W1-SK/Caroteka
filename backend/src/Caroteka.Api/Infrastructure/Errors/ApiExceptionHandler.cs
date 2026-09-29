@@ -1,3 +1,5 @@
+using Caroteka.Api.Infrastructure.Validation;
+using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,12 +32,12 @@ public sealed partial class ApiExceptionHandler(
             LogHandled(logger, mapping.Status, exceptionType);
         }
 
-        var problem = new ProblemDetails
-        {
-            Status = mapping.Status,
-            Title = mapping.Title,
-        };
+        var problem = exception is ValidationException validation
+            ? new HttpValidationProblemDetails(ValidationErrors.ToDictionary(validation.Errors))
+            : new ProblemDetails();
 
+        problem.Status = mapping.Status;
+        problem.Title = mapping.Title;
         if (mapping.ExposeMessage)
         {
             problem.Detail = exception.Message;

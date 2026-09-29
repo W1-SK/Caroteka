@@ -1,0 +1,20 @@
+openapi: 3.0.4
+info:
+  title: Čarotéka API
+  description: 'REST API for Čarotéka: D&D 5e (2014) compendium, characters and campaigns.'
+  version: 1.0.0
+servers:
+  - url: 'https://{api_host}/api/v1'
+    description: API server
+    variables:
+      api_host:
+        default: api.caroteka.cz
+        description: Host name of the API server.
+paths: { }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: Access token issued at login or refresh.
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,5 +1,7 @@
 using Caroteka.Api.Infrastructure.Errors;
 using Caroteka.Domain;
+using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 
 namespace Caroteka.Tests.Unit.Errors;
@@ -8,6 +10,7 @@ public class ExceptionProblemMappingTests
 {
     public static TheoryData<Exception, int, bool> Cases => new()
     {
+        { new ValidationException([new ValidationFailure("Name", "Required")]), 422, false },
         { new DomainException("Rule broken."), 422, true },
         { new NotFoundException("Character was not found."), 404, true },
         { new ForbiddenException("Not your campaign."), 403, true },

@@ -16,6 +16,7 @@ public class CarotekaApiFactory : WebApplicationFactory<Program>
     private readonly Dictionary<string, string?> _settings = new()
     {
         ["AllowedHosts"] = "localhost",
+        ["ApiDocs:Enabled"] = "false",
         ["Jwt:Secret"] = "integration-test-secret-0123456789abcdef",
         ["Jwt:Issuer"] = "caroteka-tests",
         ["Jwt:Audience"] = "caroteka-tests",

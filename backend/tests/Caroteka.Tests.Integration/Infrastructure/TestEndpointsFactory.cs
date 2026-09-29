@@ -1,5 +1,7 @@
 using Caroteka.Api.Infrastructure.Errors;
+using Caroteka.Api.Infrastructure.Paging;
 using Caroteka.Domain;
+using FluentValidation;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
@@ -15,7 +17,24 @@ public class TestEndpointsFactory : CarotekaApiFactory
         builder.ConfigureTestServices(services =>
         {
             services.AddControllers().AddApplicationPart(typeof(TestEndpointsController).Assembly);
+            services.AddScoped<IValidator<TestRequest>, TestRequestValidator>();
         });
+    }
+}
+
+public sealed record TestRequest(string? Name, int Level);
+
+public sealed class TestSearchQuery : PageQuery
+{
+    public string? Text { get; set; }
+}
+
+public sealed class TestRequestValidator : AbstractValidator<TestRequest>
+{
+    public TestRequestValidator()
+    {
+        RuleFor(request => request.Name).NotEmpty();
+        RuleFor(request => request.Level).InclusiveBetween(1, 20);
     }
 }
 
@@ -38,5 +57,16 @@ public sealed class TestEndpointsController : ControllerBase
 
     [HttpGet("crash")]
     public IActionResult Crash() => throw new InvalidOperationException(SecretDetail);
+
+    [HttpPost("validated")]
+    public IActionResult Validated(TestRequest request) => Ok(request);
+
+    [HttpGet("paged")]
+    public PagedResult<int> Paged([FromQuery] PageQuery query) =>
+        PagedResult.Create(Enumerable.Range(query.Skip, query.ResolvedPageSize).ToList(), query, 1000);
+
+    [HttpGet("search")]
+    public PagedResult<int> Search([FromQuery] TestSearchQuery query) =>
+        PagedResult.Create(Enumerable.Range(query.Skip, query.ResolvedPageSize).ToList(), query, 1000);
 }
 #pragma warning restore CA1822
