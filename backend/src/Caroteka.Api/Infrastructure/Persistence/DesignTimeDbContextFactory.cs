@@ -9,11 +9,9 @@ public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<App
 {
     public ApplicationDbContext CreateDbContext(string[] args)
     {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseNpgsql("Host=localhost;Database=caroteka")
-            .UseSnakeCaseNamingConvention()
-            .Options;
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>();
+        options.UseCarotekaPostgres("Host=localhost;Database=caroteka");
 
-        return new ApplicationDbContext(options);
+        return new ApplicationDbContext(options.Options);
     }
 }

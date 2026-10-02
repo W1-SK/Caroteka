@@ -12,9 +12,7 @@ public static class PersistenceServiceCollectionExtensions
         {
             var database = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
 
-            options
-                .UseNpgsql(database.Default)
-                .UseSnakeCaseNamingConvention();
+            options.UseCarotekaPostgres(database.Default);
         });
 
         return services;
