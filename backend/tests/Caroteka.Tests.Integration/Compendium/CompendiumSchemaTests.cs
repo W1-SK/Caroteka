@@ -25,6 +25,9 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
 
         (await ScalarAsync<long>(connection, "SELECT count(*) FROM pg_extension WHERE extname IN ('unaccent', 'pg_trgm')")).ShouldBe(2);
         (await ScalarAsync<string>(connection, "SELECT public.immutable_unaccent('Ohnivá koule')")).ShouldBe("Ohniva koule");
+
+        // Unaccenting first leaves only ASCII for lower(), which then folds case even under the C collation.
+        (await ScalarAsync<string>(connection, "SELECT lower(public.immutable_unaccent('ČÁRY' COLLATE \"C\"))")).ShouldBe("cary");
         (await ScalarAsync<string>(connection,
             "SELECT provolatile::text FROM pg_proc WHERE oid = 'public.immutable_unaccent(text)'::regprocedure")).ShouldBe("i");
     }
@@ -49,7 +52,7 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         indexes.Count.ShouldBe(Tables.Length * 2);
         indexes.Select(i => i.Table).Distinct().Order(StringComparer.Ordinal).ShouldBe(Tables);
         // pg_indexes omits the schema of objects visible on the search_path.
-        indexes.ShouldAllBe(i => i.Definition.Contains("immutable_unaccent(lower(") && i.Definition.Contains("gin_trgm_ops"));
+        indexes.ShouldAllBe(i => i.Definition.Contains("lower(immutable_unaccent(") && i.Definition.Contains("gin_trgm_ops"));
     }
 
     [Fact]
@@ -145,7 +148,7 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         await InsertSpellAsync(connection, Guid.NewGuid(), "shield|phb", "cs", "Štít", originalName: "Shield");
 
         var names = await NamesAsync(connection,
-            "SELECT name FROM spells WHERE public.immutable_unaccent(lower(name)) LIKE '%' || public.immutable_unaccent(lower(@term)) || '%'",
+            "SELECT name FROM spells WHERE lower(public.immutable_unaccent(name)) LIKE '%' || lower(public.immutable_unaccent(@term)) || '%'",
             new NpgsqlParameter("term", term));
 
         names.ShouldBe(["Ohnivá koule"]);
@@ -158,7 +161,7 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         await InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "cs", "Ohnivá koule", originalName: "Fireball");
 
         var names = await NamesAsync(connection,
-            "SELECT name FROM spells WHERE public.immutable_unaccent(lower(original_name)) LIKE '%fireb%'");
+            "SELECT name FROM spells WHERE lower(public.immutable_unaccent(original_name)) LIKE '%fireb%'");
 
         names.ShouldBe(["Ohnivá koule"]);
     }
@@ -176,8 +179,8 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
     }
 
     [Theory]
-    [InlineData("SELECT id FROM spells WHERE public.immutable_unaccent(lower(name)) LIKE '%ohniva koule%'", "ix_spells_name_trgm")]
-    [InlineData("SELECT id FROM spells WHERE public.immutable_unaccent(lower(original_name)) LIKE '%fireball%'", "ix_spells_original_name_trgm")]
+    [InlineData("SELECT id FROM spells WHERE lower(public.immutable_unaccent(name)) LIKE '%ohniva koule%'", "ix_spells_name_trgm")]
+    [InlineData("SELECT id FROM spells WHERE lower(public.immutable_unaccent(original_name)) LIKE '%fireball%'", "ix_spells_original_name_trgm")]
     [InlineData("SELECT id FROM spells WHERE classes && ARRAY['wizard']", "ix_spells_classes")]
     public async Task Planner_can_use_search_indexes(string query, string index)
     {

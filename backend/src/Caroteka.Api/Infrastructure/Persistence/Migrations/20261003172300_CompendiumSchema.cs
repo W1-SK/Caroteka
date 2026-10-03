@@ -606,8 +606,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
 
             foreach (var table in SearchableTables)
             {
-                migrationBuilder.Sql($"CREATE INDEX ix_{table}_name_trgm ON {table} USING gin (public.immutable_unaccent(lower(name)) public.gin_trgm_ops);");
-                migrationBuilder.Sql($"CREATE INDEX ix_{table}_original_name_trgm ON {table} USING gin (public.immutable_unaccent(lower(original_name)) public.gin_trgm_ops);");
+                migrationBuilder.Sql($"CREATE INDEX ix_{table}_name_trgm ON {table} USING gin (lower(public.immutable_unaccent(name)) public.gin_trgm_ops);");
+                migrationBuilder.Sql($"CREATE INDEX ix_{table}_original_name_trgm ON {table} USING gin (lower(public.immutable_unaccent(original_name)) public.gin_trgm_ops);");
             }
         }
 
