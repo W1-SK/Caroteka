@@ -41,7 +41,7 @@ public class ForwardedHeadersTests
     [Theory]
     [InlineData("10.0.0.2", true)]
     [InlineData("10.0.0.99", false)]
-    public async Task Forwarded_https_scheme_is_honoured_only_from_known_proxy(string remoteAddress, bool expectHsts)
+    public async Task Forwarded_https_scheme_is_honoured_only_from_known_proxy(string remoteAddress, bool trusted)
     {
         using var factory = CreateFactory(permitLimit: 100).WithSetting("AllowedHosts", "api.caroteka.test");
 
@@ -52,7 +52,28 @@ public class ForwardedHeadersTests
             http.Request.Headers["X-Forwarded-Proto"] = "https";
         }, TestContext.Current.CancellationToken);
 
-        context.Response.Headers.ContainsKey("Strict-Transport-Security").ShouldBe(expectHsts);
+        context.Request.Scheme.ShouldBe(trusted ? "https" : "http");
+        context.Connection.RemoteIpAddress.ShouldBe(IPAddress.Parse(trusted ? "203.0.113.1" : remoteAddress));
+        context.Response.Headers.ContainsKey("Strict-Transport-Security").ShouldBe(trusted);
+    }
+
+    [Theory]
+    [InlineData("172.20.5.9", true)]
+    [InlineData("172.21.0.1", false)]
+    public async Task Proxies_inside_known_network_are_trusted(string remoteAddress, bool trusted)
+    {
+        using var factory = new CarotekaApiFactory()
+            .WithSetting("ForwardedHeaders:DirectExposure", "false")
+            .WithSetting("ForwardedHeaders:KnownNetworks:0", "172.20.0.0/16");
+
+        var context = await factory.Server.SendAsync(http =>
+        {
+            Prepare(http, IPAddress.Parse(remoteAddress), "203.0.113.1", "/health/live");
+            http.Request.Headers["X-Forwarded-Proto"] = "https";
+        }, TestContext.Current.CancellationToken);
+
+        context.Request.Scheme.ShouldBe(trusted ? "https" : "http");
+        context.Connection.RemoteIpAddress.ShouldBe(IPAddress.Parse(trusted ? "203.0.113.1" : remoteAddress));
     }
 
     private static CarotekaApiFactory CreateFactory(int permitLimit) => new CarotekaApiFactory()

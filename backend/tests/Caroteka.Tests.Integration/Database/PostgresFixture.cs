@@ -12,7 +12,8 @@ namespace Caroteka.Tests.Integration.Database;
 
 public sealed class PostgresFixture : IAsyncLifetime
 {
-    public const string Image = "postgres:17-alpine";
+    // Pinned to a minor release for reproducible runs; keep in sync with the deployment image.
+    public const string Image = "postgres:17.12-alpine";
 
     private PostgreSqlContainer? _container;
     private Respawner? _respawner;
@@ -29,11 +30,13 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
         try
         {
             // Build() already probes the Docker endpoint, so it has to be inside the try as well.
             _container = new PostgreSqlBuilder(Image).Build();
-            await _container.StartAsync();
+            await _container.StartAsync(cancellationToken);
         }
         catch (DockerUnavailableException exception)
         {
@@ -44,28 +47,18 @@ public sealed class PostgresFixture : IAsyncLifetime
 
         await using var factory = CreateFactory();
         await using var scope = factory.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync(cancellationToken);
     }
 
     public CarotekaApiFactory CreateFactory() =>
         new CarotekaApiFactory().WithSetting("ConnectionStrings:Default", ConnectionString);
 
-    public async Task ResetAsync()
+    public async Task ResetAsync(CancellationToken cancellationToken)
     {
         await using var connection = new NpgsqlConnection(ConnectionString);
-        await connection.OpenAsync();
+        await connection.OpenAsync(cancellationToken);
 
-        if (_respawner is null)
-        {
-            // Respawn refuses to work on a schema without tables, which is the state before the first entity migration.
-            if (!await HasResettableTablesAsync(connection))
-            {
-                return;
-            }
-
-            _respawner = await Respawner.CreateAsync(connection, RespawnOptions);
-        }
-
+        _respawner ??= await Respawner.CreateAsync(connection, RespawnOptions);
         await _respawner.ResetAsync(connection);
     }
 
@@ -75,19 +68,6 @@ public sealed class PostgresFixture : IAsyncLifetime
         {
             await _container.DisposeAsync();
         }
-    }
-
-    private static async Task<bool> HasResettableTablesAsync(NpgsqlConnection connection)
-    {
-        await using var command = new NpgsqlCommand(
-            """
-            SELECT EXISTS (
-                SELECT 1 FROM information_schema.tables
-                WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> '__EFMigrationsHistory')
-            """,
-            connection);
-
-        return (bool)(await command.ExecuteScalarAsync())!;
     }
 }
 
@@ -102,7 +82,7 @@ public abstract class DatabaseTest(PostgresFixture database) : IAsyncLifetime
 {
     protected PostgresFixture Database { get; } = database;
 
-    public virtual async ValueTask InitializeAsync() => await Database.ResetAsync();
+    public virtual async ValueTask InitializeAsync() => await Database.ResetAsync(TestContext.Current.CancellationToken);
 
     public virtual ValueTask DisposeAsync()
     {

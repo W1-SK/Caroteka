@@ -19,7 +19,7 @@ dotnet test --solution backend/Caroteka.slnx
 
 Tests run on Microsoft.Testing.Platform, so the solution is passed with `--solution`.
 
-Integration tests need a running Docker daemon. Tests that touch the database share one `postgres:17-alpine` container per test run (Testcontainers), apply EF Core migrations once and reset data with Respawn before each test. Without Docker those tests fail with an explicit error instead of being skipped. Tests that need no database run against the same API host with an unreachable connection string.
+Integration tests need a running Docker daemon. Tests that touch the database share one `postgres:17.12-alpine` container per test run (Testcontainers), apply EF Core migrations once and reset data with Respawn before each test. Without Docker those tests fail with an explicit error instead of being skipped. Tests that need no database run against the same API host with an unreachable connection string.
 
 New migrations are created with the local tool and need no database:
 
