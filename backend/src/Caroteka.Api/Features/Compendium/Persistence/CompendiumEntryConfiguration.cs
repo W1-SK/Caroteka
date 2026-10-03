@@ -23,6 +23,7 @@ internal abstract class CompendiumEntryConfiguration<TEntry> : IEntityTypeConfig
             table.HasCheckConstraint(
                 $"ck_{TableName}_homebrew_key",
                 "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
+            table.HasCheckConstraint($"ck_{TableName}_page", "page > 0");
             ConfigureTable(table);
         });
 

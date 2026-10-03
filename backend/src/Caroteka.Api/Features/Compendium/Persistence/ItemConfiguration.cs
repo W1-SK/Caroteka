@@ -8,6 +8,12 @@ internal sealed class ItemConfiguration : CompendiumEntryConfiguration<Item>
 {
     protected override string TableName => "items";
 
+    protected override void ConfigureTable(TableBuilder<Item> table)
+    {
+        table.HasCheckConstraint("ck_items_weight", "weight >= 0");
+        table.HasCheckConstraint("ck_items_value_in_copper", "value_in_copper >= 0");
+    }
+
     protected override void ConfigureEntry(EntityTypeBuilder<Item> builder)
     {
         builder.Property(i => i.ItemType).HasMaxLength(100);

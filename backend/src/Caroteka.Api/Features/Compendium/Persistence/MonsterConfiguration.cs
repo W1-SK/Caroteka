@@ -8,6 +8,11 @@ internal sealed class MonsterConfiguration : CompendiumEntryConfiguration<Monste
 {
     protected override string TableName => "monsters";
 
+    protected override void ConfigureTable(TableBuilder<Monster> table) =>
+        table.HasCheckConstraint(
+            "ck_monsters_challenge_rating",
+            $"challenge_rating BETWEEN 0 AND {Monster.MaxChallengeRating.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+
     protected override void ConfigureEntry(EntityTypeBuilder<Monster> builder)
     {
         builder.Property(m => m.Size).HasMaxLength(50);

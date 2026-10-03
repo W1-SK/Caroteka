@@ -58,6 +58,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     table.CheckConstraint("ck_adventures_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
                     table.CheckConstraint("ck_adventures_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_adventures_language", "language IN ('cs', 'en')");
+                    table.CheckConstraint("ck_adventures_level_order", "min_level <= max_level");
+                    table.CheckConstraint("ck_adventures_max_level", "max_level BETWEEN 1 AND 20");
+                    table.CheckConstraint("ck_adventures_min_level", "min_level BETWEEN 1 AND 20");
+                    table.CheckConstraint("ck_adventures_page", "page > 0");
                     table.CheckConstraint("ck_adventures_srd_origin", "is_srd = (content_origin = 'Srd')");
                 });
 
@@ -87,6 +91,7 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     table.CheckConstraint("ck_backgrounds_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
                     table.CheckConstraint("ck_backgrounds_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_backgrounds_language", "language IN ('cs', 'en')");
+                    table.CheckConstraint("ck_backgrounds_page", "page > 0");
                     table.CheckConstraint("ck_backgrounds_srd_origin", "is_srd = (content_origin = 'Srd')");
                 });
 
@@ -117,6 +122,7 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     table.CheckConstraint("ck_books_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
                     table.CheckConstraint("ck_books_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_books_language", "language IN ('cs', 'en')");
+                    table.CheckConstraint("ck_books_page", "page > 0");
                     table.CheckConstraint("ck_books_srd_origin", "is_srd = (content_origin = 'Srd')");
                 });
 
@@ -148,6 +154,7 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     table.CheckConstraint("ck_classes_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
                     table.CheckConstraint("ck_classes_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_classes_language", "language IN ('cs', 'en')");
+                    table.CheckConstraint("ck_classes_page", "page > 0");
                     table.CheckConstraint("ck_classes_srd_origin", "is_srd = (content_origin = 'Srd')");
                 });
 
@@ -175,6 +182,7 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     table.CheckConstraint("ck_conditions_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
                     table.CheckConstraint("ck_conditions_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_conditions_language", "language IN ('cs', 'en')");
+                    table.CheckConstraint("ck_conditions_page", "page > 0");
                     table.CheckConstraint("ck_conditions_srd_origin", "is_srd = (content_origin = 'Srd')");
                 });
 
@@ -203,6 +211,7 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     table.CheckConstraint("ck_feats_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
                     table.CheckConstraint("ck_feats_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_feats_language", "language IN ('cs', 'en')");
+                    table.CheckConstraint("ck_feats_page", "page > 0");
                     table.CheckConstraint("ck_feats_srd_origin", "is_srd = (content_origin = 'Srd')");
                 });
 
@@ -238,7 +247,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     table.CheckConstraint("ck_items_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
                     table.CheckConstraint("ck_items_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_items_language", "language IN ('cs', 'en')");
+                    table.CheckConstraint("ck_items_page", "page > 0");
                     table.CheckConstraint("ck_items_srd_origin", "is_srd = (content_origin = 'Srd')");
+                    table.CheckConstraint("ck_items_value_in_copper", "value_in_copper >= 0");
+                    table.CheckConstraint("ck_items_weight", "weight >= 0");
                 });
 
             migrationBuilder.CreateTable(
@@ -277,10 +289,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_monsters", x => x.id);
+                    table.CheckConstraint("ck_monsters_challenge_rating", "challenge_rating BETWEEN 0 AND 30");
                     table.CheckConstraint("ck_monsters_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
                     table.CheckConstraint("ck_monsters_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
                     table.CheckConstraint("ck_monsters_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_monsters_language", "language IN ('cs', 'en')");
+                    table.CheckConstraint("ck_monsters_page", "page > 0");
                     table.CheckConstraint("ck_monsters_srd_origin", "is_srd = (content_origin = 'Srd')");
                 });
 
@@ -310,6 +324,7 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     table.CheckConstraint("ck_races_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
                     table.CheckConstraint("ck_races_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_races_language", "language IN ('cs', 'en')");
+                    table.CheckConstraint("ck_races_page", "page > 0");
                     table.CheckConstraint("ck_races_srd_origin", "is_srd = (content_origin = 'Srd')");
                 });
 
@@ -351,6 +366,7 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     table.CheckConstraint("ck_spells_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
                     table.CheckConstraint("ck_spells_language", "language IN ('cs', 'en')");
                     table.CheckConstraint("ck_spells_level", "level BETWEEN 0 AND 9");
+                    table.CheckConstraint("ck_spells_page", "page > 0");
                     table.CheckConstraint("ck_spells_srd_origin", "is_srd = (content_origin = 'Srd')");
                 });
 

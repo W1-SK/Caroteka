@@ -174,6 +174,53 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         exception.ConstraintName.ShouldBe("ck_spells_homebrew_key");
     }
 
+    [Fact]
+    public async Task Page_must_be_positive()
+    {
+        await using var connection = await OpenAsync();
+
+        var exception = await Should.ThrowAsync<PostgresException>(() =>
+            InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "en", "Fireball", page: 0));
+
+        exception.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        exception.ConstraintName.ShouldBe("ck_spells_page");
+    }
+
+    [Theory]
+    [InlineData(5, 1, "ck_adventures_level_order")]
+    [InlineData(0, 4, "ck_adventures_min_level")]
+    [InlineData(1, 21, "ck_adventures_max_level")]
+    public async Task Adventure_levels_are_checked(int minLevel, int maxLevel, string constraint)
+    {
+        await using var connection = await OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO adventures (id, key, language, name, source, is_srd, content_origin, data_json, code, min_level, max_level)
+            VALUES (gen_random_uuid(), 'lmop|lmop', 'en', 'Lost Mine', 'LMoP', false, 'Full', '{}', 'LMoP', @min, @max)
+            """,
+            connection);
+        command.Parameters.AddWithValue("min", minLevel);
+        command.Parameters.AddWithValue("max", maxLevel);
+
+        var exception = await Should.ThrowAsync<PostgresException>(() => command.ExecuteNonQueryAsync(_cancellationToken));
+
+        exception.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        exception.ConstraintName.ShouldBe(constraint);
+    }
+
+    [Theory]
+    [InlineData("monsters", "ck_monsters_challenge_rating")]
+    [InlineData("items", "ck_items_weight")]
+    [InlineData("items", "ck_items_value_in_copper")]
+    public async Task Numeric_ranges_have_check_constraints(string table, string constraint)
+    {
+        await using var connection = await OpenAsync();
+
+        (await ScalarAsync<long>(connection,
+            $"SELECT count(*) FROM pg_constraint WHERE contype = 'c' AND conrelid = 'public.{table}'::regclass AND conname = '{constraint}'"))
+            .ShouldBe(1);
+    }
+
     [Theory]
     [InlineData("ohniva koule")]
     [InlineData("OHNIVÁ")]
@@ -313,16 +360,17 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         string origin = "Srd",
         bool isSrd = true,
         Guid? ownerUserId = null,
-        string[]? classes = null)
+        string[]? classes = null,
+        int? page = null)
     {
         await using var command = new NpgsqlCommand(
             """
             INSERT INTO spells (
-                id, key, language, name, original_name, source, is_srd, content_origin, owner_user_id, data_json,
+                id, key, language, name, original_name, source, page, is_srd, content_origin, owner_user_id, data_json,
                 level, school, casting_time, range, components, duration, is_ritual, requires_concentration,
                 classes, damage_types, saving_throws)
             VALUES (
-                @id, @key, @language, @name, @originalName, 'PHB', @isSrd, @origin, @owner, '{}'::jsonb,
+                @id, @key, @language, @name, @originalName, 'PHB', @page, @isSrd, @origin, @owner, '{}'::jsonb,
                 3, 'Evocation', '1 action', '150 feet', 'V, S, M', 'Instantaneous', false, false,
                 @classes, '{}', '{}')
             """,
@@ -333,6 +381,7 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         command.Parameters.AddWithValue("language", language);
         command.Parameters.AddWithValue("name", name);
         command.Parameters.AddWithValue("originalName", (object?)originalName ?? DBNull.Value);
+        command.Parameters.AddWithValue("page", (object?)page ?? DBNull.Value);
         command.Parameters.AddWithValue("isSrd", isSrd);
         command.Parameters.AddWithValue("origin", origin);
         command.Parameters.AddWithValue("owner", (object?)ownerUserId ?? DBNull.Value);

@@ -8,6 +8,17 @@ internal sealed class AdventureConfiguration : CompendiumEntryConfiguration<Adve
 {
     protected override string TableName => "adventures";
 
+    protected override void ConfigureTable(TableBuilder<Adventure> table)
+    {
+        table.HasCheckConstraint(
+            "ck_adventures_min_level",
+            $"min_level BETWEEN {Adventure.MinCharacterLevel} AND {Adventure.MaxCharacterLevel}");
+        table.HasCheckConstraint(
+            "ck_adventures_max_level",
+            $"max_level BETWEEN {Adventure.MinCharacterLevel} AND {Adventure.MaxCharacterLevel}");
+        table.HasCheckConstraint("ck_adventures_level_order", "min_level <= max_level");
+    }
+
     protected override void ConfigureEntry(EntityTypeBuilder<Adventure> builder)
     {
         builder.Property(a => a.Code).HasMaxLength(50);
