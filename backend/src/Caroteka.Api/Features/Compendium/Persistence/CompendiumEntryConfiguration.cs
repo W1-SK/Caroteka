@@ -20,6 +20,9 @@ internal abstract class CompendiumEntryConfiguration<TEntry> : IEntityTypeConfig
             table.HasCheckConstraint($"ck_{TableName}_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
             table.HasCheckConstraint($"ck_{TableName}_srd_origin", "is_srd = (content_origin = 'Srd')");
             table.HasCheckConstraint($"ck_{TableName}_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
+            table.HasCheckConstraint(
+                $"ck_{TableName}_homebrew_key",
+                "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
             ConfigureTable(table);
         });
 

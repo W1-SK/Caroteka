@@ -140,6 +140,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_adventures_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
 
+                            t.HasCheckConstraint("ck_adventures_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
+
                             t.HasCheckConstraint("ck_adventures_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_adventures_language", "language IN ('cs', 'en')");
@@ -246,6 +248,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("backgrounds", null, t =>
                         {
                             t.HasCheckConstraint("ck_backgrounds_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
+
+                            t.HasCheckConstraint("ck_backgrounds_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
 
                             t.HasCheckConstraint("ck_backgrounds_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
@@ -364,6 +368,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("books", null, t =>
                         {
                             t.HasCheckConstraint("ck_books_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
+
+                            t.HasCheckConstraint("ck_books_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
 
                             t.HasCheckConstraint("ck_books_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
@@ -495,6 +501,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_classes_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
 
+                            t.HasCheckConstraint("ck_classes_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
+
                             t.HasCheckConstraint("ck_classes_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_classes_language", "language IN ('cs', 'en')");
@@ -598,6 +606,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("conditions", null, t =>
                         {
                             t.HasCheckConstraint("ck_conditions_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
+
+                            t.HasCheckConstraint("ck_conditions_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
 
                             t.HasCheckConstraint("ck_conditions_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
@@ -705,6 +715,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("feats", null, t =>
                         {
                             t.HasCheckConstraint("ck_feats_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
+
+                            t.HasCheckConstraint("ck_feats_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
 
                             t.HasCheckConstraint("ck_feats_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
@@ -853,6 +865,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("items", null, t =>
                         {
                             t.HasCheckConstraint("ck_items_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
+
+                            t.HasCheckConstraint("ck_items_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
 
                             t.HasCheckConstraint("ck_items_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
@@ -1034,6 +1048,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_monsters_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
 
+                            t.HasCheckConstraint("ck_monsters_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
+
                             t.HasCheckConstraint("ck_monsters_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_monsters_language", "language IN ('cs', 'en')");
@@ -1146,6 +1162,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("races", null, t =>
                         {
                             t.HasCheckConstraint("ck_races_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
+
+                            t.HasCheckConstraint("ck_races_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
 
                             t.HasCheckConstraint("ck_races_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
@@ -1327,6 +1345,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("spells", null, t =>
                         {
                             t.HasCheckConstraint("ck_spells_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
+
+                            t.HasCheckConstraint("ck_spells_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
 
                             t.HasCheckConstraint("ck_spells_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 

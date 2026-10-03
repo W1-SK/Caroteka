@@ -128,13 +128,50 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         string origin, bool isSrd, bool hasOwner, string language, string constraint)
     {
         await using var connection = await OpenAsync();
+        Guid? owner = hasOwner ? Guid.NewGuid() : null;
+        var key = owner is null ? "fireball|phb" : $"fireball|hb:{owner:D}";
 
         var exception = await Should.ThrowAsync<PostgresException>(() => InsertSpellAsync(
-            connection, Guid.NewGuid(), "fireball|phb", language, "Fireball",
-            origin: origin, isSrd: isSrd, ownerUserId: hasOwner ? Guid.NewGuid() : null));
+            connection, Guid.NewGuid(), key, language, "Fireball",
+            origin: origin, isSrd: isSrd, ownerUserId: owner));
 
         exception.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
         exception.ConstraintName.ShouldBe(constraint);
+    }
+
+    [Fact]
+    public async Task Official_content_cannot_use_homebrew_key()
+    {
+        await using var connection = await OpenAsync();
+
+        var exception = await Should.ThrowAsync<PostgresException>(() => InsertSpellAsync(
+            connection, Guid.NewGuid(), $"fireball|hb:{Guid.NewGuid():D}", "en", "Fireball", origin: "Full", isSrd: false));
+
+        exception.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        exception.ConstraintName.ShouldBe("ck_spells_homebrew_key");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Homebrew_key_must_belong_to_owner(bool ownKey)
+    {
+        await using var connection = await OpenAsync();
+        var owner = Guid.NewGuid();
+        var key = $"fireball|hb:{(ownKey ? owner : Guid.NewGuid()):D}";
+
+        var insert = () => InsertSpellAsync(
+            connection, Guid.NewGuid(), key, "en", "Fireball", origin: "Homebrew", isSrd: false, ownerUserId: owner);
+
+        if (ownKey)
+        {
+            await insert();
+            return;
+        }
+
+        var exception = await Should.ThrowAsync<PostgresException>(insert);
+        exception.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        exception.ConstraintName.ShouldBe("ck_spells_homebrew_key");
     }
 
     [Theory]
