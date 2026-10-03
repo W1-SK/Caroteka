@@ -1,0 +1,303 @@
+using Caroteka.Api.Infrastructure.Persistence;
+using Caroteka.Domain.Compendium;
+using Caroteka.Tests.Integration.Database;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
+
+namespace Caroteka.Tests.Integration.Compendium;
+
+public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(database)
+{
+    private static readonly string[] Tables =
+    [
+        "adventures", "backgrounds", "books", "classes", "conditions",
+        "feats", "items", "monsters", "races", "spells",
+    ];
+
+    private readonly CancellationToken _cancellationToken = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Migration_installs_search_extensions_and_immutable_unaccent()
+    {
+        await using var connection = await OpenAsync();
+
+        (await ScalarAsync<long>(connection, "SELECT count(*) FROM pg_extension WHERE extname IN ('unaccent', 'pg_trgm')")).ShouldBe(2);
+        (await ScalarAsync<string>(connection, "SELECT public.immutable_unaccent('Ohnivá koule')")).ShouldBe("Ohniva koule");
+        (await ScalarAsync<string>(connection,
+            "SELECT provolatile::text FROM pg_proc WHERE oid = 'public.immutable_unaccent(text)'::regprocedure")).ShouldBe("i");
+    }
+
+    [Fact]
+    public async Task Every_collection_has_trigram_indexes_on_both_names()
+    {
+        await using var connection = await OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT tablename, indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname LIKE '%\\_trgm'",
+            connection);
+
+        var indexes = new List<(string Table, string Definition)>();
+        await using (var reader = await command.ExecuteReaderAsync(_cancellationToken))
+        {
+            while (await reader.ReadAsync(_cancellationToken))
+            {
+                indexes.Add((reader.GetString(0), reader.GetString(1)));
+            }
+        }
+
+        indexes.Count.ShouldBe(Tables.Length * 2);
+        indexes.Select(i => i.Table).Distinct().Order(StringComparer.Ordinal).ShouldBe(Tables);
+        // pg_indexes omits the schema of objects visible on the search_path.
+        indexes.ShouldAllBe(i => i.Definition.Contains("immutable_unaccent(lower(") && i.Definition.Contains("gin_trgm_ops"));
+    }
+
+    [Fact]
+    public async Task Spell_round_trips_through_ef_core()
+    {
+        var spell = new Spell(
+            new CompendiumEntryHeader(
+                "fireball|phb", CompendiumLanguage.Czech, "Ohnivá koule", "Fireball", "PHB", 241,
+                ContentOrigin.Srd, IsSrd: true, OwnerUserId: null, DataJson: """{"level":3}"""),
+            level: 3,
+            school: "Evokace",
+            castingTime: "1 akce",
+            range: "150 stop",
+            components: "V, P, S",
+            duration: "Okamžité",
+            isRitual: false,
+            requiresConcentration: false,
+            classes: ["wizard", "sorcerer"],
+            classesDisplay: "Čaroděj, kouzelník",
+            damageTypes: ["fire"]);
+
+        await using (var db = CreateDbContext())
+        {
+            db.Spells.Add(spell);
+            await db.SaveChangesAsync(_cancellationToken);
+        }
+
+        await using (var db = CreateDbContext())
+        {
+            var loaded = await db.Spells.AsNoTracking()
+                .SingleAsync(s => s.Classes.Contains("wizard") && s.Language == CompendiumLanguage.Czech, _cancellationToken);
+
+            loaded.Id.ShouldBe(CompendiumId.Create(CompendiumCategory.Spell, "fireball|phb", "cs"));
+            loaded.Classes.ShouldBe(["sorcerer", "wizard"]);
+            loaded.DamageTypes.ShouldBe(["fire"]);
+            loaded.ContentOrigin.ShouldBe(ContentOrigin.Srd);
+            loaded.DataJson.ShouldContain("\"level\": 3");
+        }
+    }
+
+    [Fact]
+    public async Task Duplicate_key_and_language_violates_unique_index()
+    {
+        await using var connection = await OpenAsync();
+        await InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "en", "Fireball");
+
+        var exception = await Should.ThrowAsync<PostgresException>(() =>
+            InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "en", "Fireball"));
+
+        exception.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
+        exception.ConstraintName.ShouldBe("ix_spells_key_language");
+    }
+
+    [Fact]
+    public async Task Same_key_in_other_language_is_allowed()
+    {
+        await using var connection = await OpenAsync();
+        await InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "en", "Fireball");
+        await InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "cs", "Ohnivá koule");
+
+        (await ScalarAsync<long>(connection, "SELECT count(*) FROM spells WHERE key = 'fireball|phb'")).ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData("Full", true, false, "en", "ck_spells_srd_origin")]
+    [InlineData("Homebrew", true, true, "en", "ck_spells_srd_origin")]
+    [InlineData("Srd", false, false, "en", "ck_spells_srd_origin")]
+    [InlineData("Homebrew", false, false, "en", "ck_spells_homebrew_owner")]
+    [InlineData("Full", false, true, "en", "ck_spells_homebrew_owner")]
+    [InlineData("Official", false, false, "en", "ck_spells_content_origin")]
+    [InlineData("Srd", true, false, "de", "ck_spells_language")]
+    public async Task Check_constraints_mirror_domain_invariants(
+        string origin, bool isSrd, bool hasOwner, string language, string constraint)
+    {
+        await using var connection = await OpenAsync();
+
+        var exception = await Should.ThrowAsync<PostgresException>(() => InsertSpellAsync(
+            connection, Guid.NewGuid(), "fireball|phb", language, "Fireball",
+            origin: origin, isSrd: isSrd, ownerUserId: hasOwner ? Guid.NewGuid() : null));
+
+        exception.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        exception.ConstraintName.ShouldBe(constraint);
+    }
+
+    [Theory]
+    [InlineData("ohniva koule")]
+    [InlineData("OHNIVÁ")]
+    [InlineData("niva ko")]
+    public async Task Name_search_ignores_case_and_diacritics(string term)
+    {
+        await using var connection = await OpenAsync();
+        await InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "cs", "Ohnivá koule", originalName: "Fireball");
+        await InsertSpellAsync(connection, Guid.NewGuid(), "shield|phb", "cs", "Štít", originalName: "Shield");
+
+        var names = await NamesAsync(connection,
+            "SELECT name FROM spells WHERE public.immutable_unaccent(lower(name)) LIKE '%' || public.immutable_unaccent(lower(@term)) || '%'",
+            new NpgsqlParameter("term", term));
+
+        names.ShouldBe(["Ohnivá koule"]);
+    }
+
+    [Fact]
+    public async Task Original_name_is_searchable()
+    {
+        await using var connection = await OpenAsync();
+        await InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "cs", "Ohnivá koule", originalName: "Fireball");
+
+        var names = await NamesAsync(connection,
+            "SELECT name FROM spells WHERE public.immutable_unaccent(lower(original_name)) LIKE '%fireb%'");
+
+        names.ShouldBe(["Ohnivá koule"]);
+    }
+
+    [Fact]
+    public async Task Class_filter_uses_array_overlap()
+    {
+        await using var connection = await OpenAsync();
+        await InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "en", "Fireball", classes: ["sorcerer", "wizard"]);
+        await InsertSpellAsync(connection, Guid.NewGuid(), "cure-wounds|phb", "en", "Cure Wounds", classes: ["cleric"]);
+
+        var names = await NamesAsync(connection, "SELECT name FROM spells WHERE classes && ARRAY['wizard']");
+
+        names.ShouldBe(["Fireball"]);
+    }
+
+    [Theory]
+    [InlineData("SELECT id FROM spells WHERE public.immutable_unaccent(lower(name)) LIKE '%ohniva koule%'", "ix_spells_name_trgm")]
+    [InlineData("SELECT id FROM spells WHERE public.immutable_unaccent(lower(original_name)) LIKE '%fireball%'", "ix_spells_original_name_trgm")]
+    [InlineData("SELECT id FROM spells WHERE classes && ARRAY['wizard']", "ix_spells_classes")]
+    public async Task Planner_can_use_search_indexes(string query, string index)
+    {
+        await using var connection = await OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync(_cancellationToken);
+
+        // An empty table is always cheapest to scan sequentially; this only proves the index is usable.
+        await using (var disable = new NpgsqlCommand("SET LOCAL enable_seqscan = off", connection, transaction))
+        {
+            await disable.ExecuteNonQueryAsync(_cancellationToken);
+        }
+
+        await using var explain = new NpgsqlCommand("EXPLAIN " + query, connection, transaction);
+        var plan = new List<string>();
+        await using (var reader = await explain.ExecuteReaderAsync(_cancellationToken))
+        {
+            while (await reader.ReadAsync(_cancellationToken))
+            {
+                plan.Add(reader.GetString(0));
+            }
+        }
+
+        string.Join('\n', plan).ShouldContain(index);
+    }
+
+    [Fact]
+    public async Task Down_migration_removes_schema_and_up_restores_it()
+    {
+        await using var db = CreateDbContext();
+        var migrator = db.GetService<IMigrator>();
+        await using var connection = await OpenAsync();
+
+        try
+        {
+            await migrator.MigrateAsync("Initial", _cancellationToken);
+
+            (await ScalarAsync<long>(connection,
+                "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name <> '__EFMigrationsHistory'")).ShouldBe(0);
+            (await ScalarAsync<long>(connection, "SELECT count(*) FROM pg_extension WHERE extname IN ('unaccent', 'pg_trgm')")).ShouldBe(0);
+            (await ScalarAsync<long>(connection, "SELECT count(*) FROM pg_proc WHERE proname = 'immutable_unaccent'")).ShouldBe(0);
+        }
+        finally
+        {
+            await migrator.MigrateAsync(cancellationToken: _cancellationToken);
+        }
+
+        (await ScalarAsync<long>(connection, "SELECT count(*) FROM pg_extension WHERE extname IN ('unaccent', 'pg_trgm')")).ShouldBe(2);
+    }
+
+    private ApplicationDbContext CreateDbContext()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>();
+        options.UseCarotekaPostgres(Database.ConnectionString);
+        return new ApplicationDbContext(options.Options);
+    }
+
+    private async Task<NpgsqlConnection> OpenAsync()
+    {
+        var connection = new NpgsqlConnection(Database.ConnectionString);
+        await connection.OpenAsync(_cancellationToken);
+        return connection;
+    }
+
+    private async Task<T> ScalarAsync<T>(NpgsqlConnection connection, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        return (T)(await command.ExecuteScalarAsync(_cancellationToken))!;
+    }
+
+    private async Task<List<string>> NamesAsync(NpgsqlConnection connection, string sql, params NpgsqlParameter[] parameters)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddRange(parameters);
+
+        var names = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(_cancellationToken);
+        while (await reader.ReadAsync(_cancellationToken))
+        {
+            names.Add(reader.GetString(0));
+        }
+
+        return names;
+    }
+
+    // Raw SQL on purpose: these tests must reach the database constraints, which the domain would reject first.
+    private async Task InsertSpellAsync(
+        NpgsqlConnection connection,
+        Guid id,
+        string key,
+        string language,
+        string name,
+        string? originalName = null,
+        string origin = "Srd",
+        bool isSrd = true,
+        Guid? ownerUserId = null,
+        string[]? classes = null)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO spells (
+                id, key, language, name, original_name, source, is_srd, content_origin, owner_user_id, data_json,
+                level, school, casting_time, range, components, duration, is_ritual, requires_concentration,
+                classes, damage_types, saving_throws)
+            VALUES (
+                @id, @key, @language, @name, @originalName, 'PHB', @isSrd, @origin, @owner, '{}'::jsonb,
+                3, 'Evocation', '1 action', '150 feet', 'V, S, M', 'Instantaneous', false, false,
+                @classes, '{}', '{}')
+            """,
+            connection);
+
+        command.Parameters.AddWithValue("id", id);
+        command.Parameters.AddWithValue("key", key);
+        command.Parameters.AddWithValue("language", language);
+        command.Parameters.AddWithValue("name", name);
+        command.Parameters.AddWithValue("originalName", (object?)originalName ?? DBNull.Value);
+        command.Parameters.AddWithValue("isSrd", isSrd);
+        command.Parameters.AddWithValue("origin", origin);
+        command.Parameters.AddWithValue("owner", (object?)ownerUserId ?? DBNull.Value);
+        command.Parameters.AddWithValue("classes", classes ?? []);
+
+        await command.ExecuteNonQueryAsync(_cancellationToken);
+    }
+}
