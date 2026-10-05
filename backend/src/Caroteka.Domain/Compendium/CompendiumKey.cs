@@ -1,12 +1,55 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+
 namespace Caroteka.Domain.Compendium;
 
 // Keys have the shape "<slug>|<source>", e.g. "fireball|phb". Homebrew uses the owner as its
 // source ("my-spell|hb:<ownerUserId>") so a user's entry can never collide with official content
 // or with another user's entry of the same name.
-public static class CompendiumKey
+public static partial class CompendiumKey
 {
     public const int MaxLength = 200;
     public const string HomebrewSourcePrefix = "hb:";
+
+    // Lowercase, diacritics stripped, every run of other characters collapsed to '-'. Apostrophes,
+    // '+' and '.' survive because they tell names apart ("+1 Longsword", "Tasha's Hideous Laughter").
+    // The '_' and '%' wildcards of SQL LIKE can never appear, which the homebrew key CHECK relies on.
+    public static string Slugify(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var builder = new StringBuilder(name.Length);
+        var pendingSeparator = false;
+        foreach (var character in name.Normalize(NormalizationForm.FormD).ToLowerInvariant())
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
+            {
+                continue;
+            }
+
+            var normalized = character == '’' ? '\'' : character;
+            if (normalized is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '\'' or '+' or '.')
+            {
+                if (pendingSeparator && builder.Length > 0)
+                {
+                    builder.Append('-');
+                }
+
+                builder.Append(normalized);
+                pendingSeparator = false;
+            }
+            else
+            {
+                pendingSeparator = true;
+            }
+        }
+
+        var slug = builder.ToString();
+        return SlugPattern().IsMatch(slug)
+            ? slug
+            : throw new DomainException($"Name '{name}' does not produce a usable key.");
+    }
 
     public static string ForHomebrew(string slug, Guid ownerUserId)
     {
@@ -35,16 +78,10 @@ public static class CompendiumKey
             throw new DomainException($"Compendium key must be at most {MaxLength} characters long.");
         }
 
-        if (!string.Equals(key, key.ToLowerInvariant(), StringComparison.Ordinal))
+        if (!TrySplit(key, out var slug, out var source) || !SlugPattern().IsMatch(slug) || !IsValidSource(source))
         {
-            throw new DomainException($"Compendium key '{key}' must be lowercase.");
-        }
-
-        if (!TrySplit(key, out var slug, out var source)
-            || slug.Trim().Length != slug.Length
-            || source.Trim().Length != source.Length)
-        {
-            throw new DomainException($"Compendium key '{key}' must have the form '<slug>|<source>'.");
+            throw new DomainException(
+                $"Compendium key '{key}' must have the form '<slug>|<source>' using lowercase letters, digits and ' + . -.");
         }
     }
 
@@ -64,6 +101,18 @@ public static class CompendiumKey
         }
     }
 
+    private static bool IsValidSource(string source)
+    {
+        if (!source.StartsWith(HomebrewSourcePrefix, StringComparison.Ordinal))
+        {
+            return SourcePattern().IsMatch(source);
+        }
+
+        // Only the canonical lowercase "D" format, so the key matches owner_user_id::text in the database CHECK.
+        var owner = source[HomebrewSourcePrefix.Length..];
+        return Guid.TryParseExact(owner, "D", out var id) && string.Equals(id.ToString("D"), owner, StringComparison.Ordinal);
+    }
+
     private static bool TrySplit(string key, out string slug, out string source)
     {
         var separator = key.IndexOf('|', StringComparison.Ordinal);
@@ -77,4 +126,10 @@ public static class CompendiumKey
         source = key[(separator + 1)..];
         return true;
     }
+
+    [GeneratedRegex("^[a-z0-9+][a-z0-9'+.-]*$", RegexOptions.CultureInvariant)]
+    private static partial Regex SlugPattern();
+
+    [GeneratedRegex("^[a-z0-9][a-z0-9.-]*$", RegexOptions.CultureInvariant)]
+    private static partial Regex SourcePattern();
 }

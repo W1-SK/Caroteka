@@ -175,6 +175,24 @@ public class CompendiumEntryTests
             new Adventure(Header("lmop|lmop", ContentOrigin.Full, isSrd: false), "LMoP", minLevel: 5, maxLevel: 1));
     }
 
+    [Fact]
+    public void Item_rejects_attunement_requirement_without_attunement()
+    {
+        Should.Throw<DomainException>(() => new Item(
+            Header("ring-of-protection|dmg", ContentOrigin.Full, isSrd: false),
+            "Ring", "Rare", requiresAttunement: false, attunementRequirement: "by a wizard"));
+    }
+
+    [Fact]
+    public void Item_keeps_attunement_requirement_when_attuned()
+    {
+        var item = new Item(
+            Header("staff-of-power|dmg", ContentOrigin.Full, isSrd: false),
+            "Staff", "Very Rare", requiresAttunement: true, attunementRequirement: "by a sorcerer, warlock, or wizard");
+
+        item.AttunementRequirement.ShouldBe("by a sorcerer, warlock, or wizard");
+    }
+
     private static Spell CreateSpell(int level, IEnumerable<string> classes) => new(
         Header("fireball|phb", ContentOrigin.Srd, isSrd: true),
         level,

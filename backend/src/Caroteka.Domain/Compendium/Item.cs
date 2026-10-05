@@ -21,10 +21,13 @@ public sealed class Item : CompendiumEntry
     {
         ItemType = Required(itemType, nameof(ItemType), 100);
         Rarity = Required(rarity, nameof(Rarity), 50);
+        if (!requiresAttunement && !string.IsNullOrWhiteSpace(attunementRequirement))
+        {
+            throw new DomainException($"{nameof(AttunementRequirement)} requires {nameof(RequiresAttunement)}.");
+        }
+
         RequiresAttunement = requiresAttunement;
-        AttunementRequirement = requiresAttunement
-            ? Optional(attunementRequirement, nameof(AttunementRequirement))
-            : null;
+        AttunementRequirement = Optional(attunementRequirement, nameof(AttunementRequirement));
         Weight = NonNegative(weight, nameof(Weight));
         ValueInCopper = NonNegative(valueInCopper, nameof(ValueInCopper));
         Damage = Optional(damage, nameof(Damage));
