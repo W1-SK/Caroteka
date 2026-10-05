@@ -671,9 +671,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
             migrationBuilder.DropTable(
                 name: "spells");
 
+            // The extensions stay installed: Up only creates them when missing, and they may be owned by another role.
             migrationBuilder.Sql("DROP FUNCTION IF EXISTS public.immutable_unaccent(text);");
-            migrationBuilder.Sql("DROP EXTENSION IF EXISTS pg_trgm;");
-            migrationBuilder.Sql("DROP EXTENSION IF EXISTS unaccent;");
         }
     }
 }

@@ -1,3 +1,7 @@
-# Migrations are scaffolded by dotnet-ef; analyzers would only flag tool output.
-[*.cs]
+# Designer files and the model snapshot are pure dotnet-ef output.
+[{*.Designer.cs,*ModelSnapshot.cs}]
 generated_code = true
+
+# Scaffolded CreateIndex calls pass inline column arrays; migrations run once, so caching them buys nothing.
+[*.cs]
+dotnet_diagnostic.CA1861.severity = none

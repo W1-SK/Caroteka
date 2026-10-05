@@ -291,7 +291,7 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
     }
 
     [Fact]
-    public async Task Down_migration_removes_schema_and_up_restores_it()
+    public async Task Down_migration_removes_schema_but_keeps_extensions()
     {
         await using var db = CreateDbContext();
         var migrator = db.GetService<IMigrator>();
@@ -303,15 +303,17 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
 
             (await ScalarAsync<long>(connection,
                 "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name <> '__EFMigrationsHistory'")).ShouldBe(0);
-            (await ScalarAsync<long>(connection, "SELECT count(*) FROM pg_extension WHERE extname IN ('unaccent', 'pg_trgm')")).ShouldBe(0);
             (await ScalarAsync<long>(connection, "SELECT count(*) FROM pg_proc WHERE proname = 'immutable_unaccent'")).ShouldBe(0);
+
+            // Extensions may be shared with other objects or owned by another role, so Down leaves them installed.
+            (await ScalarAsync<long>(connection, "SELECT count(*) FROM pg_extension WHERE extname IN ('unaccent', 'pg_trgm')")).ShouldBe(2);
         }
         finally
         {
             await migrator.MigrateAsync(cancellationToken: _cancellationToken);
         }
 
-        (await ScalarAsync<long>(connection, "SELECT count(*) FROM pg_extension WHERE extname IN ('unaccent', 'pg_trgm')")).ShouldBe(2);
+        (await ScalarAsync<string>(connection, "SELECT public.immutable_unaccent('Štít')")).ShouldBe("Stit");
     }
 
     private ApplicationDbContext CreateDbContext()
