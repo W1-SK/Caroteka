@@ -8,15 +8,19 @@ internal sealed class SpellConfiguration : CompendiumEntryConfiguration<Spell>
 {
     protected override string TableName => "spells";
 
-    protected override void ConfigureTable(TableBuilder<Spell> table) =>
+    protected override void ConfigureTable(TableBuilder<Spell> table)
+    {
         table.HasCheckConstraint("ck_spells_level", $"level BETWEEN {Spell.MinLevel} AND {Spell.MaxLevel}");
+        HasTokenCheck(table, "school_token");
+    }
 
     protected override void ConfigureEntry(EntityTypeBuilder<Spell> builder)
     {
         builder.Property(s => s.School).HasMaxLength(50);
+        builder.Property(s => s.SchoolToken).HasMaxLength(CompendiumTokens.MaxLength);
 
         builder.HasIndex(s => new { s.Language, s.Level });
-        builder.HasIndex(s => new { s.Language, s.School });
+        builder.HasIndex(s => new { s.Language, s.SchoolToken });
 
         builder.HasIndex(s => s.Classes).HasMethod("gin");
         builder.HasIndex(s => s.DamageTypes).HasMethod("gin");

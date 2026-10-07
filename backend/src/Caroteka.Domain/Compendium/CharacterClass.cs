@@ -13,14 +13,8 @@ public sealed class CharacterClass : CompendiumEntry
         IEnumerable<string> savingThrows,
         string savingThrowsDisplay,
         string? spellcastingAbility = null)
-        : base(CompendiumCategory.Class, header)
-    {
-        HitDie = Required(hitDie, nameof(HitDie), 10);
-        PrimaryAbility = Required(primaryAbility, nameof(PrimaryAbility), 100);
-        SavingThrows = CompendiumTokens.Normalize(savingThrows, nameof(SavingThrows));
-        SavingThrowsDisplay = Required(savingThrowsDisplay, nameof(SavingThrowsDisplay));
-        SpellcastingAbility = Optional(spellcastingAbility, nameof(SpellcastingAbility), 50);
-    }
+        : base(CompendiumCategory.Class, header) =>
+        Apply(hitDie, primaryAbility, savingThrows, savingThrowsDisplay, spellcastingAbility);
 
     public string HitDie { get; private set; } = null!;
 
@@ -31,4 +25,30 @@ public sealed class CharacterClass : CompendiumEntry
     public string SavingThrowsDisplay { get; private set; } = null!;
 
     public string? SpellcastingAbility { get; private set; }
+
+    public void Update(
+        CompendiumEntryHeader header,
+        string hitDie,
+        string primaryAbility,
+        IEnumerable<string> savingThrows,
+        string savingThrowsDisplay,
+        string? spellcastingAbility = null)
+    {
+        UpdateHeader(header);
+        Apply(hitDie, primaryAbility, savingThrows, savingThrowsDisplay, spellcastingAbility);
+    }
+
+    private void Apply(
+        string hitDie,
+        string primaryAbility,
+        IEnumerable<string> savingThrows,
+        string savingThrowsDisplay,
+        string? spellcastingAbility)
+    {
+        HitDie = Required(hitDie, nameof(HitDie), 10);
+        PrimaryAbility = Required(primaryAbility, nameof(PrimaryAbility), 100);
+        SavingThrows = CompendiumTokens.Normalize(savingThrows, nameof(SavingThrows));
+        SavingThrowsDisplay = Required(savingThrowsDisplay, nameof(SavingThrowsDisplay));
+        SpellcastingAbility = Optional(spellcastingAbility, nameof(SpellcastingAbility), 50);
+    }
 }

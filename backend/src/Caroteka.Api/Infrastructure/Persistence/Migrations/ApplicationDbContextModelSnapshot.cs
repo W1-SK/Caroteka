@@ -538,6 +538,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("condition_type");
 
+                    b.Property<string>("ConditionTypeToken")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("condition_type_token");
+
                     b.Property<string>("ContentOrigin")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -611,14 +617,16 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_conditions_key_language");
 
-                    b.HasIndex("Language", "ConditionType")
-                        .HasDatabaseName("ix_conditions_language_condition_type");
+                    b.HasIndex("Language", "ConditionTypeToken")
+                        .HasDatabaseName("ix_conditions_language_condition_type_token");
 
                     b.HasIndex("Language", "IsSrd", "Name")
                         .HasDatabaseName("ix_conditions_language_is_srd_name");
 
                     b.ToTable("conditions", null, t =>
                         {
+                            t.HasCheckConstraint("ck_conditions_condition_type_token", "condition_type_token ~ '^[a-z0-9]+([ ''-][a-z0-9]+)*$'");
+
                             t.HasCheckConstraint("ck_conditions_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
 
                             t.HasCheckConstraint("ck_conditions_homebrew_key", "(owner_user_id IS NULL AND key NOT LIKE '%|hb:%') OR (owner_user_id IS NOT NULL AND key LIKE ('%|hb:' || owner_user_id::text))");
@@ -783,6 +791,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("item_type");
 
+                    b.Property<string>("ItemTypeToken")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("item_type_token");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -835,6 +849,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("rarity");
 
+                    b.Property<string>("RarityToken")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("rarity_token");
+
                     b.Property<bool>("RequiresAttunement")
                         .HasColumnType("boolean")
                         .HasColumnName("requires_attunement");
@@ -871,11 +891,11 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_items_key_language");
 
-                    b.HasIndex("Language", "ItemType")
-                        .HasDatabaseName("ix_items_language_item_type");
+                    b.HasIndex("Language", "ItemTypeToken")
+                        .HasDatabaseName("ix_items_language_item_type_token");
 
-                    b.HasIndex("Language", "Rarity")
-                        .HasDatabaseName("ix_items_language_rarity");
+                    b.HasIndex("Language", "RarityToken")
+                        .HasDatabaseName("ix_items_language_rarity_token");
 
                     b.HasIndex("Language", "IsSrd", "Name")
                         .HasDatabaseName("ix_items_language_is_srd_name");
@@ -888,9 +908,13 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_items_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
+                            t.HasCheckConstraint("ck_items_item_type_token", "item_type_token ~ '^[a-z0-9]+([ ''-][a-z0-9]+)*$'");
+
                             t.HasCheckConstraint("ck_items_language", "language IN ('cs', 'en')");
 
                             t.HasCheckConstraint("ck_items_page", "page > 0");
+
+                            t.HasCheckConstraint("ck_items_rarity_token", "rarity_token ~ '^[a-z0-9]+([ ''-][a-z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_items_srd_origin", "is_srd = (content_origin = 'Srd')");
 
@@ -913,11 +937,17 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("alignment");
 
+                    b.Property<string>("AlignmentToken")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("alignment_token");
+
                     b.Property<int>("ArmorClass")
                         .HasColumnType("integer")
                         .HasColumnName("armor_class");
 
-                    b.Property<decimal>("ChallengeRating")
+                    b.Property<decimal?>("ChallengeRating")
                         .HasPrecision(6, 3)
                         .HasColumnType("numeric(6,3)")
                         .HasColumnName("challenge_rating");
@@ -1022,6 +1052,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("size");
 
+                    b.Property<string>("SizeToken")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("size_token");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1044,6 +1080,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("type");
 
+                    b.Property<string>("TypeToken")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("type_token");
+
                     b.Property<int>("Wisdom")
                         .HasColumnType("integer")
                         .HasColumnName("wisdom");
@@ -1062,14 +1104,19 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.HasIndex("Language", "ChallengeRating")
                         .HasDatabaseName("ix_monsters_language_challenge_rating");
 
-                    b.HasIndex("Language", "Type")
-                        .HasDatabaseName("ix_monsters_language_type");
+                    b.HasIndex("Language", "SizeToken")
+                        .HasDatabaseName("ix_monsters_language_size_token");
+
+                    b.HasIndex("Language", "TypeToken")
+                        .HasDatabaseName("ix_monsters_language_type_token");
 
                     b.HasIndex("Language", "IsSrd", "Name")
                         .HasDatabaseName("ix_monsters_language_is_srd_name");
 
                     b.ToTable("monsters", null, t =>
                         {
+                            t.HasCheckConstraint("ck_monsters_alignment_token", "alignment_token ~ '^[a-z0-9]+([ ''-][a-z0-9]+)*$'");
+
                             t.HasCheckConstraint("ck_monsters_challenge_rating", "challenge_rating BETWEEN 0 AND 30");
 
                             t.HasCheckConstraint("ck_monsters_content_origin", "content_origin IN ('Srd', 'Full', 'Homebrew')");
@@ -1082,7 +1129,11 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_monsters_page", "page > 0");
 
+                            t.HasCheckConstraint("ck_monsters_size_token", "size_token ~ '^[a-z0-9]+([ ''-][a-z0-9]+)*$'");
+
                             t.HasCheckConstraint("ck_monsters_srd_origin", "is_srd = (content_origin = 'Srd')");
+
+                            t.HasCheckConstraint("ck_monsters_type_token", "type_token ~ '^[a-z0-9]+([ ''-][a-z0-9]+)*$'");
                         });
                 });
 
@@ -1158,6 +1209,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("size");
 
+                    b.Property<string>("SizeToken")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("size_token");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1181,8 +1238,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_races_key_language");
 
-                    b.HasIndex("Language", "Size")
-                        .HasDatabaseName("ix_races_language_size");
+                    b.HasIndex("Language", "SizeToken")
+                        .HasDatabaseName("ix_races_language_size_token");
 
                     b.HasIndex("Language", "IsSrd", "Name")
                         .HasDatabaseName("ix_races_language_is_srd_name");
@@ -1198,6 +1255,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_races_language", "language IN ('cs', 'en')");
 
                             t.HasCheckConstraint("ck_races_page", "page > 0");
+
+                            t.HasCheckConstraint("ck_races_size_token", "size_token ~ '^[a-z0-9]+([ ''-][a-z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_races_srd_origin", "is_srd = (content_origin = 'Srd')");
                         });
@@ -1330,6 +1389,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("school");
 
+                    b.Property<string>("SchoolToken")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("school_token");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1366,8 +1431,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.HasIndex("Language", "Level")
                         .HasDatabaseName("ix_spells_language_level");
 
-                    b.HasIndex("Language", "School")
-                        .HasDatabaseName("ix_spells_language_school");
+                    b.HasIndex("Language", "SchoolToken")
+                        .HasDatabaseName("ix_spells_language_school_token");
 
                     b.HasIndex("Language", "IsSrd", "Name")
                         .HasDatabaseName("ix_spells_language_is_srd_name");
@@ -1385,6 +1450,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_spells_level", "level BETWEEN 0 AND 9");
 
                             t.HasCheckConstraint("ck_spells_page", "page > 0");
+
+                            t.HasCheckConstraint("ck_spells_school_token", "school_token ~ '^[a-z0-9]+([ ''-][a-z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_spells_srd_origin", "is_srd = (content_origin = 'Srd')");
                         });

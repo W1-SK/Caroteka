@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Caroteka.Domain.Compendium;
 
 public abstract class CompendiumEntry
@@ -20,23 +22,11 @@ public abstract class CompendiumEntry
             throw new DomainException($"Language '{header.Language}' is not supported.");
         }
 
-        EnsureProvenance(header.Key, header.ContentOrigin, header.IsSrd, header.OwnerUserId);
-
         Id = CompendiumId.Create(category, header.Key, header.Language);
         Key = header.Key;
         Language = header.Language;
-        Name = Required(header.Name, nameof(Name), NameMaxLength);
-        OriginalName = Optional(header.OriginalName, nameof(OriginalName), NameMaxLength);
-        Source = Required(header.Source, nameof(Source), SourceMaxLength);
-        Page = header.Page is null or > 0
-            ? header.Page
-            : throw new DomainException("Page must be a positive number.");
-        ContentOrigin = header.ContentOrigin;
-        IsSrd = header.IsSrd;
         OwnerUserId = header.OwnerUserId;
-        DataJson = string.IsNullOrWhiteSpace(header.DataJson)
-            ? throw new DomainException("Data JSON must not be empty.")
-            : header.DataJson;
+        ApplyHeader(header);
     }
 
     public Guid Id { get; private set; }
@@ -61,7 +51,60 @@ public abstract class CompendiumEntry
 
     public string DataJson { get; private set; } = null!;
 
-    // TODO: add update methods for importer upserts and homebrew edits in the importer step
+    // Identity (key, language) and ownership are fixed at creation: they determine the id, and an
+    // update must never move a record between users or turn official content into homebrew.
+    protected void UpdateHeader(CompendiumEntryHeader header)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+
+        if (!string.Equals(header.Key, Key, StringComparison.Ordinal)
+            || !string.Equals(header.Language, Language, StringComparison.Ordinal))
+        {
+            throw new DomainException($"An update cannot change the key or language of '{Key}' ({Language}).");
+        }
+
+        if (header.OwnerUserId != OwnerUserId)
+        {
+            throw new DomainException($"An update cannot change the owner of '{Key}'.");
+        }
+
+        ApplyHeader(header);
+    }
+
+    private void ApplyHeader(CompendiumEntryHeader header)
+    {
+        EnsureProvenance(header.Key, header.ContentOrigin, header.IsSrd, header.OwnerUserId);
+
+        Name = Required(header.Name, nameof(Name), NameMaxLength);
+        OriginalName = Optional(header.OriginalName, nameof(OriginalName), NameMaxLength);
+        Source = Required(header.Source, nameof(Source), SourceMaxLength);
+        Page = header.Page is null or > 0
+            ? header.Page
+            : throw new DomainException("Page must be a positive number.");
+        ContentOrigin = header.ContentOrigin;
+        IsSrd = header.IsSrd;
+        DataJson = ValidJson(header.DataJson);
+    }
+
+    private static string ValidJson(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            throw new DomainException("Data JSON must not be empty.");
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                ? json
+                : throw new DomainException("Data JSON must be a JSON object.");
+        }
+        catch (JsonException exception)
+        {
+            throw new DomainException("Data JSON is not valid JSON.", exception);
+        }
+    }
 
     private static void EnsureProvenance(string key, ContentOrigin origin, bool isSrd, Guid? ownerUserId)
     {

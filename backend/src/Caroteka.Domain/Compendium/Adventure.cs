@@ -17,7 +17,35 @@ public sealed class Adventure : CompendiumEntry
         int? maxLevel = null,
         DateOnly? published = null,
         string? author = null)
-        : base(CompendiumCategory.Adventure, header)
+        : base(CompendiumCategory.Adventure, header) =>
+        Apply(code, storyline, minLevel, maxLevel, published, author);
+
+    public string Code { get; private set; } = null!;
+
+    public string? Storyline { get; private set; }
+
+    public int? MinLevel { get; private set; }
+
+    public int? MaxLevel { get; private set; }
+
+    public DateOnly? Published { get; private set; }
+
+    public string? Author { get; private set; }
+
+    public void Update(
+        CompendiumEntryHeader header,
+        string code,
+        string? storyline = null,
+        int? minLevel = null,
+        int? maxLevel = null,
+        DateOnly? published = null,
+        string? author = null)
+    {
+        UpdateHeader(header);
+        Apply(code, storyline, minLevel, maxLevel, published, author);
+    }
+
+    private void Apply(string code, string? storyline, int? minLevel, int? maxLevel, DateOnly? published, string? author)
     {
         if (minLevel is not null)
         {
@@ -41,16 +69,4 @@ public sealed class Adventure : CompendiumEntry
         Published = published;
         Author = Optional(author, nameof(Author), 200);
     }
-
-    public string Code { get; private set; } = null!;
-
-    public string? Storyline { get; private set; }
-
-    public int? MinLevel { get; private set; }
-
-    public int? MaxLevel { get; private set; }
-
-    public DateOnly? Published { get; private set; }
-
-    public string? Author { get; private set; }
 }

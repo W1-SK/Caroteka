@@ -10,7 +10,7 @@ public class CompendiumEntryTests
     [Fact]
     public void Official_srd_entry_gets_deterministic_id()
     {
-        var condition = new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true), "condition");
+        var condition = new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true), "Condition", "condition");
 
         condition.Id.ShouldBe(CompendiumId.Create(CompendiumCategory.Condition, "blinded|phb", "en"));
         condition.IsSrd.ShouldBeTrue();
@@ -25,20 +25,20 @@ public class CompendiumEntryTests
         var owner = origin == ContentOrigin.Homebrew ? Owner : (Guid?)null;
         var key = owner is null ? "blinded|phb" : CompendiumKey.ForHomebrew("blinded", Owner);
 
-        Should.Throw<DomainException>(() => new Condition(Header(key, origin, isSrd: true, owner), "condition"));
+        Should.Throw<DomainException>(() => new Condition(Header(key, origin, isSrd: true, owner), "Condition", "condition"));
     }
 
     [Fact]
     public void Srd_origin_must_be_marked_as_srd()
     {
-        Should.Throw<DomainException>(() => new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: false), "condition"));
+        Should.Throw<DomainException>(() => new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: false), "Condition", "condition"));
     }
 
     [Fact]
     public void Homebrew_requires_owner()
     {
         Should.Throw<DomainException>(() =>
-            new Condition(Header(CompendiumKey.ForHomebrew("dazed", Owner), ContentOrigin.Homebrew, isSrd: false), "condition"));
+            new Condition(Header(CompendiumKey.ForHomebrew("dazed", Owner), ContentOrigin.Homebrew, isSrd: false), "Condition", "condition"));
     }
 
     [Theory]
@@ -46,7 +46,7 @@ public class CompendiumEntryTests
     [InlineData(ContentOrigin.Full, false)]
     public void Official_content_cannot_have_owner(ContentOrigin origin, bool isSrd)
     {
-        Should.Throw<DomainException>(() => new Condition(Header("blinded|phb", origin, isSrd, Owner), "condition"));
+        Should.Throw<DomainException>(() => new Condition(Header("blinded|phb", origin, isSrd, Owner), "Condition", "condition"));
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class CompendiumEntryTests
     {
         var key = CompendiumKey.ForHomebrew("dazed", Owner);
 
-        var condition = new Condition(Header(key, ContentOrigin.Homebrew, isSrd: false, Owner), "condition");
+        var condition = new Condition(Header(key, ContentOrigin.Homebrew, isSrd: false, Owner), "Condition", "condition");
 
         condition.Key.ShouldBe($"dazed|hb:{Owner:D}");
         condition.OwnerUserId.ShouldBe(Owner);
@@ -65,13 +65,13 @@ public class CompendiumEntryTests
     {
         var key = CompendiumKey.ForHomebrew("dazed", Guid.NewGuid());
 
-        Should.Throw<DomainException>(() => new Condition(Header(key, ContentOrigin.Homebrew, isSrd: false, Owner), "condition"));
+        Should.Throw<DomainException>(() => new Condition(Header(key, ContentOrigin.Homebrew, isSrd: false, Owner), "Condition", "condition"));
     }
 
     [Fact]
     public void Homebrew_must_use_homebrew_key()
     {
-        Should.Throw<DomainException>(() => new Condition(Header("dazed|phb", ContentOrigin.Homebrew, isSrd: false, Owner), "condition"));
+        Should.Throw<DomainException>(() => new Condition(Header("dazed|phb", ContentOrigin.Homebrew, isSrd: false, Owner), "Condition", "condition"));
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class CompendiumEntryTests
     {
         var key = CompendiumKey.ForHomebrew("dazed", Owner);
 
-        Should.Throw<DomainException>(() => new Condition(Header(key, ContentOrigin.Full, isSrd: false), "condition"));
+        Should.Throw<DomainException>(() => new Condition(Header(key, ContentOrigin.Full, isSrd: false), "Condition", "condition"));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class CompendiumEntryTests
     public void Rejects_unsupported_language(string language)
     {
         Should.Throw<DomainException>(() =>
-            new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true) with { Language = language }, "condition"));
+            new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true) with { Language = language }, "Condition", "condition"));
     }
 
     [Theory]
@@ -109,7 +109,7 @@ public class CompendiumEntryTests
     [InlineData("blinded |phb")]
     public void Rejects_malformed_key(string key)
     {
-        Should.Throw<DomainException>(() => new Condition(Header(key, ContentOrigin.Full, isSrd: false), "condition"));
+        Should.Throw<DomainException>(() => new Condition(Header(key, ContentOrigin.Full, isSrd: false), "Condition", "condition"));
     }
 
     [Theory]
@@ -118,14 +118,14 @@ public class CompendiumEntryTests
     public void Rejects_empty_name(string name)
     {
         Should.Throw<DomainException>(() =>
-            new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true) with { Name = name }, "condition"));
+            new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true) with { Name = name }, "Condition", "condition"));
     }
 
     [Fact]
     public void Rejects_empty_data_json()
     {
         Should.Throw<DomainException>(() =>
-            new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true) with { DataJson = " " }, "condition"));
+            new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true) with { DataJson = " " }, "Condition", "condition"));
     }
 
     [Theory]
@@ -158,7 +158,7 @@ public class CompendiumEntryTests
     {
         Should.Throw<DomainException>(() => new Monster(
             Header("tarrasque|mm", ContentOrigin.Full, isSrd: false),
-            "Gargantuan", "monstrosity", "unaligned", 25, 676, "33d20 + 330", "40 ft.", 31m, "31",
+            "Gargantuan", "gargantuan", "Monstrosity", "monstrosity", "Unaligned", "unaligned", 25, 676, "33d20 + 330", "40 ft.", 31m, "31",
             new AbilityScores(30, 11, 30, 3, 11, 11)));
     }
 
@@ -180,7 +180,7 @@ public class CompendiumEntryTests
     {
         Should.Throw<DomainException>(() => new Item(
             Header("ring-of-protection|dmg", ContentOrigin.Full, isSrd: false),
-            "Ring", "Rare", requiresAttunement: false, attunementRequirement: "by a wizard"));
+            "Ring", "ring", "Rare", "rare", requiresAttunement: false, attunementRequirement: "by a wizard"));
     }
 
     [Fact]
@@ -188,15 +188,122 @@ public class CompendiumEntryTests
     {
         var item = new Item(
             Header("staff-of-power|dmg", ContentOrigin.Full, isSrd: false),
-            "Staff", "Very Rare", requiresAttunement: true, attunementRequirement: "by a sorcerer, warlock, or wizard");
+            "Staff", "staff", "Very Rare", "very rare", requiresAttunement: true, attunementRequirement: "by a sorcerer, warlock, or wizard");
 
         item.AttunementRequirement.ShouldBe("by a sorcerer, warlock, or wizard");
     }
+
+    [Fact]
+    public void Single_value_tokens_are_normalized()
+    {
+        var spell = CreateSpell(3, classes: ["wizard"]);
+
+        spell.School.ShouldBe("Evocation");
+        spell.SchoolToken.ShouldBe("evocation");
+    }
+
+    [Theory]
+    [InlineData("evocation, abjuration")]
+    [InlineData("vymítání")]
+    [InlineData("")]
+    public void Single_value_tokens_must_be_canonical(string token)
+    {
+        Should.Throw<DomainException>(() => new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true), "Oslepený", token));
+    }
+
+    [Theory]
+    [InlineData("[1, 2]")]
+    [InlineData("\"text\"")]
+    [InlineData("{ not json")]
+    public void Data_json_must_be_a_json_object(string json)
+    {
+        Should.Throw<DomainException>(() =>
+            new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true) with { DataJson = json }, "Condition", "condition"));
+    }
+
+    [Fact]
+    public void Monster_without_challenge_rating_gets_placeholder_display()
+    {
+        var monster = CreateMonster(challengeRating: null, display: null);
+
+        monster.ChallengeRating.ShouldBeNull();
+        monster.ChallengeRatingDisplay.ShouldBe(Monster.UnratedDisplay);
+    }
+
+    [Fact]
+    public void Rated_monster_requires_display()
+    {
+        Should.Throw<DomainException>(() => CreateMonster(challengeRating: 0.125m, display: null));
+    }
+
+    [Fact]
+    public void Monster_challenge_rating_cannot_be_negative()
+    {
+        Should.Throw<DomainException>(() => CreateMonster(challengeRating: -1m, display: "-1"));
+    }
+
+    [Fact]
+    public void Update_replaces_values_and_keeps_identity()
+    {
+        var spell = CreateSpell(3, classes: ["wizard"]);
+        var id = spell.Id;
+
+        spell.Update(
+            Header("fireball|phb", ContentOrigin.Full, isSrd: false) with { Name = "Fireball", Page = 241 },
+            4, "Evocation", "evocation", "1 action", "150 feet", "V, S, M", "Instantaneous",
+            isRitual: false, requiresConcentration: false, classes: ["sorcerer", "wizard"]);
+
+        spell.Id.ShouldBe(id);
+        spell.Level.ShouldBe(4);
+        spell.Name.ShouldBe("Fireball");
+        spell.Page.ShouldBe(241);
+        spell.ContentOrigin.ShouldBe(ContentOrigin.Full);
+        spell.IsSrd.ShouldBeFalse();
+        spell.Classes.ShouldBe(["sorcerer", "wizard"]);
+    }
+
+    [Theory]
+    [InlineData("magic-missile|phb", "en")]
+    [InlineData("fireball|phb", "cs")]
+    public void Update_cannot_change_key_or_language(string key, string language)
+    {
+        var condition = new Condition(Header("fireball|phb", ContentOrigin.Srd, isSrd: true), "Condition", "condition");
+
+        Should.Throw<DomainException>(() => condition.Update(
+            Header(key, ContentOrigin.Srd, isSrd: true) with { Language = language }, "Condition", "condition"));
+    }
+
+    [Fact]
+    public void Update_cannot_change_owner()
+    {
+        var key = CompendiumKey.ForHomebrew("dazed", Owner);
+        var condition = new Condition(Header(key, ContentOrigin.Homebrew, isSrd: false, Owner), "Condition", "condition");
+
+        Should.Throw<DomainException>(() => condition.Update(
+            Header(key, ContentOrigin.Full, isSrd: false), "Condition", "condition"));
+    }
+
+    [Fact]
+    public void Update_enforces_entity_invariants()
+    {
+        var monster = CreateMonster(challengeRating: 1m, display: "1");
+
+        Should.Throw<DomainException>(() => monster.Update(
+            Header("goblin|mm", ContentOrigin.Full, isSrd: false),
+            "Small", "small", "Humanoid", "humanoid", "Neutral Evil", "neutral evil", 15, 7, "2d6", "30 ft.", 31m, "31",
+            new AbilityScores(8, 14, 10, 10, 8, 8)));
+    }
+
+    private static Monster CreateMonster(decimal? challengeRating, string? display) => new(
+        Header("goblin|mm", ContentOrigin.Full, isSrd: false),
+        "Small", "small", "Humanoid", "humanoid", "Neutral Evil", "neutral evil", 15, 7, "2d6", "30 ft.",
+        challengeRating, display, new AbilityScores(8, 14, 10, 10, 8, 8));
 
     private static Spell CreateSpell(int level, IEnumerable<string> classes) => new(
         Header("fireball|phb", ContentOrigin.Srd, isSrd: true),
         level,
         "Evocation",
+        "evocation",
         "1 action",
         "150 feet",
         "V, S, M",

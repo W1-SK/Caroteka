@@ -9,6 +9,8 @@ namespace Caroteka.Api.Features.Compendium.Persistence;
 internal abstract class CompendiumEntryConfiguration<TEntry> : IEntityTypeConfiguration<TEntry>
     where TEntry : CompendiumEntry
 {
+    private const string TokenPattern = "^[a-z0-9]+([ ''-][a-z0-9]+)*$";
+
     protected abstract string TableName { get; }
 
     public void Configure(EntityTypeBuilder<TEntry> builder)
@@ -43,7 +45,10 @@ internal abstract class CompendiumEntryConfiguration<TEntry> : IEntityTypeConfig
         // TODO: add FK to users table in A5
         builder.Property(e => e.OwnerUserId).HasColumnOrder(9);
 
-        builder.Property(e => e.DataJson).HasColumnOrder(10).HasColumnType("jsonb");
+        // PostgreSQL re-serializes jsonb (key order, whitespace), so a re-import compares documents, not text;
+        // otherwise every unchanged record would be reported and written as updated.
+        builder.Property(e => e.DataJson).HasColumnOrder(10).HasColumnType("jsonb")
+            .Metadata.SetValueComparer(JsonDocumentComparer.Instance);
 
         builder.HasIndex(e => new { e.Key, e.Language }).IsUnique();
 
@@ -54,6 +59,10 @@ internal abstract class CompendiumEntryConfiguration<TEntry> : IEntityTypeConfig
 
         ConfigureEntry(builder);
     }
+
+    // Mirrors CompendiumTokens so a raw insert cannot store a display value where a filter token belongs.
+    protected void HasTokenCheck(TableBuilder<TEntry> table, string column) =>
+        table.HasCheckConstraint($"ck_{TableName}_{column}", $"{column} ~ '{TokenPattern}'");
 
     protected virtual void ConfigureEntry(EntityTypeBuilder<TEntry> builder)
     {

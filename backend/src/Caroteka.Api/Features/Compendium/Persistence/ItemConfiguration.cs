@@ -12,16 +12,20 @@ internal sealed class ItemConfiguration : CompendiumEntryConfiguration<Item>
     {
         table.HasCheckConstraint("ck_items_weight", "weight >= 0");
         table.HasCheckConstraint("ck_items_value_in_copper", "value_in_copper >= 0");
+        HasTokenCheck(table, "item_type_token");
+        HasTokenCheck(table, "rarity_token");
     }
 
     protected override void ConfigureEntry(EntityTypeBuilder<Item> builder)
     {
         builder.Property(i => i.ItemType).HasMaxLength(100);
+        builder.Property(i => i.ItemTypeToken).HasMaxLength(CompendiumTokens.MaxLength);
         builder.Property(i => i.Rarity).HasMaxLength(50);
+        builder.Property(i => i.RarityToken).HasMaxLength(CompendiumTokens.MaxLength);
         builder.Property(i => i.Weight).HasPrecision(10, 3);
 
-        builder.HasIndex(i => new { i.Language, i.Rarity });
-        builder.HasIndex(i => new { i.Language, i.ItemType });
+        builder.HasIndex(i => new { i.Language, i.RarityToken });
+        builder.HasIndex(i => new { i.Language, i.ItemTypeToken });
 
         builder.HasIndex(i => i.Properties).HasMethod("gin");
     }

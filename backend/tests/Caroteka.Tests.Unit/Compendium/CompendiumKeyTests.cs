@@ -81,5 +81,5 @@ public class CompendiumKeyTests
 
     private static Condition CreateOfficial(string key) => new(
         new CompendiumEntryHeader(key, "en", "Entry", null, "PHB", null, ContentOrigin.Full, false, null, "{}"),
-        "condition");
+        "Condition", "condition");
 }

@@ -25,6 +25,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Adventure> Adventures => Set<Adventure>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+
+        modelBuilder.HasDbFunction(typeof(CompendiumDbFunctions).GetMethod(nameof(CompendiumDbFunctions.Unaccent))!)
+            .HasName("immutable_unaccent")
+            .HasSchema("public");
+    }
 }

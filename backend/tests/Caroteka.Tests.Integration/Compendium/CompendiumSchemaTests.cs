@@ -64,6 +64,7 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
                 ContentOrigin.Srd, IsSrd: true, OwnerUserId: null, DataJson: """{"level":3}"""),
             level: 3,
             school: "Evokace",
+            schoolToken: "evocation",
             castingTime: "1 akce",
             range: "150 stop",
             components: "V, P, S",
@@ -206,6 +207,76 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
 
         exception.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
         exception.ConstraintName.ShouldBe(constraint);
+    }
+
+    [Theory]
+    [InlineData("Vymítání")]
+    [InlineData("Evocation")]
+    [InlineData("")]
+    public async Task Token_columns_reject_display_values(string token)
+    {
+        await using var connection = await OpenAsync();
+        await InsertSpellAsync(connection, Guid.NewGuid(), "fireball|phb", "en", "Fireball");
+        await using var command = new NpgsqlCommand("UPDATE spells SET school_token = @token", connection);
+        command.Parameters.AddWithValue("token", token);
+
+        var exception = await Should.ThrowAsync<PostgresException>(() => command.ExecuteNonQueryAsync(_cancellationToken));
+
+        exception.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        exception.ConstraintName.ShouldBe("ck_spells_school_token");
+    }
+
+    [Fact]
+    public async Task Monster_without_challenge_rating_round_trips()
+    {
+        var monster = new Monster(
+            new CompendiumEntryHeader("bigby's-hand|phb", CompendiumLanguage.English, "Bigby's Hand", null, "PHB", null,
+                ContentOrigin.Full, IsSrd: false, OwnerUserId: null, DataJson: "{}"),
+            "Large", "large", "Force", "force", "Unaligned", "unaligned", 20, 0, "—", "0 ft., fly 60 ft.",
+            challengeRating: null, challengeRatingDisplay: null, new AbilityScores(26, 10, 20, 1, 10, 1));
+
+        await using (var db = CreateDbContext())
+        {
+            db.Monsters.Add(monster);
+            await db.SaveChangesAsync(_cancellationToken);
+        }
+
+        await using (var db = CreateDbContext())
+        {
+            var loaded = await db.Monsters.AsNoTracking().SingleAsync(_cancellationToken);
+            loaded.ChallengeRating.ShouldBeNull();
+            loaded.ChallengeRatingDisplay.ShouldBe(Monster.UnratedDisplay);
+            loaded.TypeToken.ShouldBe("force");
+        }
+    }
+
+    [Fact]
+    public async Task Reformatted_json_is_not_reported_as_a_change()
+    {
+        var spell = new Spell(
+            new CompendiumEntryHeader("fireball|phb", CompendiumLanguage.English, "Fireball", null, "PHB", 241,
+                ContentOrigin.Srd, IsSrd: true, OwnerUserId: null, DataJson: """{"z":1,"a":{"b":[1,2]}}"""),
+            3, "Evocation", "evocation", "1 action", "150 feet", "V, S, M", "Instantaneous", false, false);
+
+        await using (var db = CreateDbContext())
+        {
+            db.Spells.Add(spell);
+            await db.SaveChangesAsync(_cancellationToken);
+        }
+
+        await using (var db = CreateDbContext())
+        {
+            var loaded = await db.Spells.SingleAsync(_cancellationToken);
+            loaded.DataJson.ShouldNotBe("""{"z":1,"a":{"b":[1,2]}}""");
+
+            loaded.Update(
+                new CompendiumEntryHeader("fireball|phb", CompendiumLanguage.English, "Fireball", null, "PHB", 241,
+                    ContentOrigin.Srd, IsSrd: true, OwnerUserId: null, DataJson: """{"z":1,"a":{"b":[1,2]}}"""),
+                3, "Evocation", "evocation", "1 action", "150 feet", "V, S, M", "Instantaneous", false, false);
+
+            db.ChangeTracker.DetectChanges();
+            db.Entry(loaded).State.ShouldBe(EntityState.Unchanged);
+        }
     }
 
     [Theory]
@@ -369,11 +440,11 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
             """
             INSERT INTO spells (
                 id, key, language, name, original_name, source, page, is_srd, content_origin, owner_user_id, data_json,
-                level, school, casting_time, range, components, duration, is_ritual, requires_concentration,
+                level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
                 classes, damage_types, saving_throws)
             VALUES (
                 @id, @key, @language, @name, @originalName, 'PHB', @page, @isSrd, @origin, @owner, '{}'::jsonb,
-                3, 'Evocation', '1 action', '150 feet', 'V, S, M', 'Instantaneous', false, false,
+                3, 'Evocation', 'evocation', '1 action', '150 feet', 'V, S, M', 'Instantaneous', false, false,
                 @classes, '{}', '{}')
             """,
             connection);
