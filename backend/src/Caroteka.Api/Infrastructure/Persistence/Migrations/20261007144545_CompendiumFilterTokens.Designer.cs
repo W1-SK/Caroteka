@@ -874,8 +874,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("value_in_copper");
 
                     b.Property<decimal?>("Weight")
-                        .HasPrecision(10, 3)
-                        .HasColumnType("numeric(10,3)")
+                        .HasPrecision(10, 4)
+                        .HasColumnType("numeric(10,4)")
                         .HasColumnName("weight");
 
                     b.HasKey("Id")

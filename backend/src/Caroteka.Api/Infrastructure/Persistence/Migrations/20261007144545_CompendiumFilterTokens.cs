@@ -98,6 +98,19 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                 nullable: false,
                 defaultValue: "");
 
+            migrationBuilder.AlterColumn<decimal>(
+                name: "weight",
+                table: "items",
+                type: "numeric(10,4)",
+                precision: 10,
+                scale: 4,
+                nullable: true,
+                oldClrType: typeof(decimal),
+                oldType: "numeric(10,3)",
+                oldPrecision: 10,
+                oldScale: 3,
+                oldNullable: true);
+
             migrationBuilder.AddColumn<string>(
                 name: "item_type_token",
                 table: "items",
@@ -313,6 +326,19 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                 oldType: "numeric(6,3)",
                 oldPrecision: 6,
                 oldScale: 3,
+                oldNullable: true);
+
+            migrationBuilder.AlterColumn<decimal>(
+                name: "weight",
+                table: "items",
+                type: "numeric(10,3)",
+                precision: 10,
+                scale: 3,
+                nullable: true,
+                oldClrType: typeof(decimal),
+                oldType: "numeric(10,4)",
+                oldPrecision: 10,
+                oldScale: 4,
                 oldNullable: true);
 
             migrationBuilder.CreateIndex(

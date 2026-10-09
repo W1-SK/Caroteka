@@ -22,7 +22,8 @@ internal sealed class ItemConfiguration : CompendiumEntryConfiguration<Item>
         builder.Property(i => i.ItemTypeToken).HasMaxLength(CompendiumTokens.MaxLength);
         builder.Property(i => i.Rarity).HasMaxLength(50);
         builder.Property(i => i.RarityToken).HasMaxLength(CompendiumTokens.MaxLength);
-        builder.Property(i => i.Weight).HasPrecision(10, 3);
+        // Ounce-based weights such as 0.0625 lb need four decimals to survive a round trip.
+        builder.Property(i => i.Weight).HasPrecision(10, 4);
 
         builder.HasIndex(i => new { i.Language, i.RarityToken });
         builder.HasIndex(i => new { i.Language, i.ItemTypeToken });
