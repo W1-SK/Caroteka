@@ -1,0 +1,7 @@
+{
+  "class": [
+    { "name": "Wizard", "source": "PHB", "page": 112, "srd": true, "edition": "classic", "hd": { "number": 1, "faces": 6 }, "proficiency": ["int", "wis"], "spellcastingAbility": "int" },
+    { "name": "Wizard", "source": "XPHB", "page": 164, "edition": "one", "primaryAbility": [{ "int": true }], "hd": { "number": 1, "faces": 6 }, "proficiency": ["int", "wis"], "spellcastingAbility": "int" },
+    { "name": "Test Sidekick", "source": "TST", "edition": "classic" }
+  ]
+}

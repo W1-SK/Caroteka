@@ -1,0 +1,6 @@
+{
+  "adventure": [
+    { "name": "Test Caverns", "id": "TCV", "source": "TCV", "group": "supplement", "published": "2016-01-01", "author": "Test Team", "storyline": "Test Saga", "level": { "start": 1, "end": 5 } },
+    { "name": "Revised Delve", "id": "RDV", "source": "RDV", "group": "supplement", "published": "2025-01-01", "author": "Test Team", "storyline": "Test Saga", "level": { "start": 3, "end": 7 } }
+  ]
+}

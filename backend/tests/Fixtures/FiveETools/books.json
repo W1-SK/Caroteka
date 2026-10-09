@@ -1,0 +1,10 @@
+{
+  "book": [
+    { "name": "Test Player Book", "id": "PHB", "source": "PHB", "group": "core", "published": "2014-08-19", "author": "Test Team", "contents": [{ "name": "Intro" }] },
+    { "name": "Test Monster Book", "id": "MM", "source": "MM", "group": "core", "published": "2014-09-30", "author": "Test Team" },
+    { "name": "Test Master Book", "id": "DMG", "source": "DMG", "group": "core", "published": "2014-12-09", "author": "Test Team" },
+    { "name": "Test Supplement", "id": "TST", "source": "TST", "group": "supplement", "published": "2018-01-01", "author": "Test Team" },
+    { "name": "Revised Player Book", "id": "XPHB", "source": "XPHB", "group": "core", "published": "2024-09-17", "author": "Test Team" },
+    { "name": "Revised Monster Book", "id": "XMM", "source": "XMM", "group": "core", "published": "2025-02-18", "author": "Test Team" }
+  ]
+}

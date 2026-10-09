@@ -1,0 +1,9 @@
+{
+  "condition": [
+    { "name": "Blinded", "source": "PHB", "page": 290, "srd": true, "entries": ["Test condition."] },
+    { "name": "Blinded", "source": "XPHB", "page": 361, "entries": ["Revised test condition."] }
+  ],
+  "disease": [
+    { "name": "Sight Rot", "source": "DMG", "page": 257, "entries": ["Test disease."] }
+  ]
+}

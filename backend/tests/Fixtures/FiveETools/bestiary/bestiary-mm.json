@@ -1,0 +1,72 @@
+{
+  "monster": [
+    {
+      "name": "Goblin", "source": "MM", "page": 166, "srd": true,
+      "size": ["S"], "type": { "type": "humanoid", "tags": ["goblinoid"] }, "alignment": ["N", "E"],
+      "ac": [{ "ac": 15, "from": ["test armor"] }], "hp": { "average": 7, "formula": "2d6" }, "speed": { "walk": 30 },
+      "str": 8, "dex": 14, "con": 10, "int": 10, "wis": 8, "cha": 8,
+      "skill": { "stealth": "+6" }, "senses": ["darkvision 60 ft."], "passive": 9, "languages": ["Common", "Goblin"],
+      "cr": "1/4",
+      "trait": [{ "name": "Nimble Escape", "entries": ["The goblin moves. See {@creature goblin|MM}."] }],
+      "action": [
+        { "name": "Scimitar", "entries": ["{@atk mw} {@hit 4} to hit. The goblin strikes."] },
+        { "name": "Shortbow", "entries": ["{@atk rw} {@hit 4} to hit, {@dc 12} save."] }
+      ]
+    },
+    {
+      "name": "Test Dragon", "source": "MM", "page": 98,
+      "size": ["H"], "type": "dragon", "alignment": ["C", "E"],
+      "ac": [19], "hp": { "average": 200, "formula": "16d12 + 96" }, "speed": { "walk": 40, "fly": 80 },
+      "str": 25, "dex": 10, "con": 23, "int": 16, "wis": 13, "cha": 21,
+      "cr": { "cr": "10", "lair": "11" },
+      "action": [{ "name": "Bite", "entries": ["Test bite."] }],
+      "_versions": [
+        { "name": "Test Dragon (Ancient)", "source": "MM", "cr": "17", "_mod": { "action": { "mode": "appendArr", "items": { "name": "Tail", "entries": ["Test tail."] } } } }
+      ]
+    },
+    {
+      "name": "Wolf", "source": "MM", "srd": true,
+      "size": ["M"], "type": "beast", "alignment": ["U"],
+      "ac": [13], "hp": { "average": 11, "formula": "2d8 + 2" }, "speed": { "walk": 40 },
+      "str": 12, "dex": 15, "con": 12, "int": 3, "wis": 12, "cha": 6,
+      "cr": "1/4", "senses": ["keen test sense"],
+      "_versions": [
+        { "name": "Dire Wolf", "source": "MM", "size": ["L"], "senses": null }
+      ]
+    },
+    {
+      "name": "Dire Wolf", "source": "MM", "srd": true,
+      "size": ["L"], "type": "beast", "alignment": ["U"],
+      "ac": [14], "hp": { "average": 37, "formula": "5d10 + 10" }, "speed": { "walk": 50 },
+      "str": 17, "dex": 15, "con": 15, "int": 3, "wis": 12, "cha": 7,
+      "cr": "1"
+    },
+    {
+      "name": "Elemental Spirit", "source": "MM",
+      "size": ["L"], "type": "elemental", "alignment": ["N"],
+      "ac": [{ "special": "11 + the level of the spell" }], "hp": { "special": "40 + 10 for each spell level above 4th" }, "speed": { "walk": 40 },
+      "str": 18, "dex": 15, "con": 17, "int": 4, "wis": 10, "cha": 16,
+      "cr": null,
+      "trait": [{ "name": "Aura", "entries": ["Generic aura."] }],
+      "_versions": [
+        {
+          "_abstract": {
+            "name": "Elemental Spirit ({{element}})", "source": "MM",
+            "_mod": { "trait": { "mode": "replaceArr", "replace": "Aura", "items": { "name": "Aura", "entries": ["{{element}} aura."] } } }
+          },
+          "_implementations": [
+            { "_variables": { "element": "Fire" }, "resist": ["fire"] },
+            { "_variables": { "element": "Cold" } }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mystery Beast", "source": "MM",
+      "size": ["M"], "type": "beast", "alignment": ["U"],
+      "ac": [12], "hp": { "average": 10, "formula": "3d6" }, "speed": { "walk": 30 },
+      "str": 10, "dex": 10, "con": 10, "int": 2, "wis": 10, "cha": 4,
+      "cr": "Unknown"
+    }
+  ]
+}

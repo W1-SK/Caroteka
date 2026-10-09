@@ -1,0 +1,6 @@
+{
+  "baseitem": [
+    { "name": "Longsword", "source": "PHB", "page": 149, "srd": true, "edition": "classic", "type": "M", "rarity": "none", "weight": 3, "value": 1500, "property": ["V"], "dmg1": "1d8", "dmgType": "S" },
+    { "name": "Longsword", "source": "XPHB", "page": 215, "edition": "one", "type": "M|XPHB", "rarity": "none", "weight": 3, "value": 1500, "property": ["V|XPHB"], "dmg1": "1d8", "dmgType": "S" }
+  ]
+}

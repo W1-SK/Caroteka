@@ -17,5 +17,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Caroteka.Api\Caroteka.Api.csproj" />
     <ProjectReference Include="..\..\src\Caroteka.Domain\Caroteka.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Caroteka.Importer\Caroteka.Importer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\Fixtures\**\*.json" LinkBase="Fixtures" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

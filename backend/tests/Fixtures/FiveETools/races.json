@@ -1,0 +1,6 @@
+{
+  "race": [
+    { "name": "Dwarf", "source": "PHB", "page": 18, "srd": true, "size": ["M"], "speed": 25, "ability": [{ "con": 2 }] },
+    { "name": "Dwarf", "source": "XPHB", "page": 188, "edition": "one", "size": ["M"], "speed": 30 }
+  ]
+}

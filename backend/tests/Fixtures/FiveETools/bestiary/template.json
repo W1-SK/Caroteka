@@ -1,0 +1,24 @@
+{
+  "monsterTemplate": [
+    {
+      "name": "Test Template", "source": "DMG",
+      "apply": {
+        "_root": { "type": { "type": "humanoid", "tags": ["test"] } },
+        "_mod": {
+          "_": [
+            { "mode": "addSenses", "senses": [{ "type": "darkvision", "range": 60 }] },
+            { "mode": "addSkills", "skills": { "perception": 1 } }
+          ],
+          "resist": { "mode": "appendIfNotExistsArr", "items": "fire" }
+        }
+      }
+    },
+    {
+      "name": "Copied Template", "source": "DMG",
+      "_copy": {
+        "name": "Test Template", "source": "DMG",
+        "_mod": { "_": { "mode": "setProp", "prop": "apply._root.type", "value": { "type": "fey" } } }
+      }
+    }
+  ]
+}

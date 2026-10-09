@@ -1,0 +1,7 @@
+{
+  "item": [
+    { "name": "Potion of Testing", "source": "DMG", "page": 187, "srd": true, "type": "P", "rarity": "common", "weight": 0.5, "value": 5000, "entries": ["Test potion."] },
+    { "name": "Staff of Testing", "source": "DMG", "page": 202, "staff": true, "rarity": "very rare", "reqAttune": "by a wizard", "weight": 4, "property": ["V"], "dmg1": "1d6", "dmgType": "B", "entries": ["Test staff."] },
+    { "name": "Shiny Potion", "source": "TST", "_copy": { "name": "Potion of Testing", "source": "DMG", "_mod": { "entries": { "mode": "appendArr", "items": "It shines." } } }, "rarity": "uncommon" }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "spell": [
+    {
+      "name": "Fireball", "source": "XPHB", "page": 274,
+      "level": 3, "school": "V",
+      "time": [{ "number": 1, "unit": "action" }],
+      "range": { "type": "point", "distance": { "type": "feet", "amount": 150 } },
+      "components": { "v": true, "s": true },
+      "duration": [{ "type": "instant" }],
+      "entries": ["Revised test text."]
+    }
+  ]
+}

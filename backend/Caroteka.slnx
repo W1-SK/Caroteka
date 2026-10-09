@@ -6,6 +6,7 @@
   <Folder Name="/src/">
     <Project Path="src/Caroteka.Api/Caroteka.Api.csproj" />
     <Project Path="src/Caroteka.Domain/Caroteka.Domain.csproj" />
+    <Project Path="src/Caroteka.Importer/Caroteka.Importer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Caroteka.Tests.Integration/Caroteka.Tests.Integration.csproj" />

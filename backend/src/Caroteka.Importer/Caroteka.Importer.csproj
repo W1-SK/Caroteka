@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>caroteka-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Caroteka.Api\Caroteka.Api.csproj" />
+    <ProjectReference Include="..\Caroteka.Domain\Caroteka.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Caroteka.Tests.Unit" />
+    <InternalsVisibleTo Include="Caroteka.Tests.Integration" />
+  </ItemGroup>
+</Project>

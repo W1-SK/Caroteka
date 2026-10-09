@@ -1,0 +1,34 @@
+{
+  "spell": [
+    {
+      "name": "Fireball", "source": "PHB", "page": 241, "srd": true,
+      "level": 3, "school": "V",
+      "time": [{ "number": 1, "unit": "action" }],
+      "range": { "type": "point", "distance": { "type": "feet", "amount": 150 } },
+      "components": { "v": true, "s": true, "m": "a test pinch" },
+      "duration": [{ "type": "instant" }],
+      "entries": ["Test text about a burst."],
+      "damageInflict": ["fire"], "savingThrow": ["dexterity"]
+    },
+    {
+      "name": "Melf's Acid Arrow", "source": "PHB", "page": 259, "srd": "Acid Arrow",
+      "level": 2, "school": "V",
+      "time": [{ "number": 1, "unit": "action" }],
+      "range": { "type": "point", "distance": { "type": "feet", "amount": 90 } },
+      "components": { "v": true, "s": true, "m": "a test leaf" },
+      "duration": [{ "type": "instant" }],
+      "entries": ["Test text about an arrow."],
+      "damageInflict": ["acid"]
+    },
+    {
+      "name": "Detect Testing", "source": "PHB", "page": 231,
+      "level": 1, "school": "D",
+      "time": [{ "number": 1, "unit": "action" }],
+      "range": { "type": "radius", "distance": { "type": "feet", "amount": 30 } },
+      "components": { "v": true, "s": true },
+      "duration": [{ "type": "timed", "duration": { "type": "minute", "amount": 10 }, "concentration": true }],
+      "meta": { "ritual": true },
+      "entries": ["Test text about sensing."]
+    }
+  ]
+}

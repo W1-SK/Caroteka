@@ -1,0 +1,42 @@
+{
+  "monster": [
+    {
+      "name": "Goblin Chief", "source": "TST",
+      "_copy": {
+        "name": "Goblin", "source": "MM",
+        "_preserve": { "page": true },
+        "_mod": {
+          "*": { "mode": "replaceTxt", "replace": "the goblin", "with": "the chief", "flags": "i" },
+          "action": [
+            { "mode": "replaceArr", "replace": "Scimitar", "items": { "name": "Greatsword", "entries": ["{@hit 5} to hit."] } },
+            { "mode": "insertArr", "index": -1, "items": { "name": "Command", "entries": ["Test command."] } },
+            { "mode": "removeArr", "names": "Shortbow" }
+          ],
+          "trait": { "mode": "prependArr", "items": { "name": "Leader", "entries": ["Test lead."] } }
+        }
+      },
+      "cr": "1"
+    },
+    {
+      "name": "Goblin Warlord", "source": "TST",
+      "_copy": {
+        "name": "Goblin Chief", "source": "TST",
+        "_templates": [{ "name": "Test Template", "source": "DMG" }],
+        "_mod": { "trait": { "mode": "renameArr", "renames": { "rename": "Leader", "with": "Warlord" } } }
+      }
+    },
+    {
+      "name": "Fey Goblin", "source": "TST",
+      "_copy": { "name": "Goblin", "source": "MM", "_templates": [{ "name": "Copied Template", "source": "DMG" }] }
+    },
+    {
+      "name": "Modern Goblin Copy", "source": "TST",
+      "_copy": { "name": "Modern Goblin", "source": "XMM" }
+    },
+    {
+      "name": "Storyteller", "source": "TST",
+      "size": ["M"], "type": "humanoid", "alignment": ["N"],
+      "entries": ["Only described in prose."]
+    }
+  ]
+}

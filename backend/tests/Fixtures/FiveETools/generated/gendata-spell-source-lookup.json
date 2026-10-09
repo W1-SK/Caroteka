@@ -1,0 +1,7 @@
+{
+  "phb": {
+    "fireball": { "class": { "PHB": { "Sorcerer": true, "Wizard": true }, "XPHB": { "Druid": true } } },
+    "melf's acid arrow": { "class": { "PHB": { "Wizard": true } } },
+    "detect testing": { "class": { "PHB": { "Cleric": true } }, "classVariant": { "PHB": { "Ranger": { "definedInSources": ["TST"] }, "Bard": { "definedInSources": ["XPHB"] } } } }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "background": [
+    { "name": "Acolyte", "source": "PHB", "page": 127, "srd": true, "skillProficiencies": [{ "insight": true, "religion": true }], "languageProficiencies": [{ "anyStandard": 2 }] }
+  ]
+}
