@@ -76,7 +76,7 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
                     isSrd ? ContentOrigin.Srd : ContentOrigin.Full,
                     isSrd,
                     OwnerUserId: null,
-                    DataJson(record.Data, name));
+                    BuildDataJson(record.Data, name));
 
                 var outcome = Map(category, kind, record.Data, header, reference.Name);
                 if (outcome.Row is null)
@@ -155,7 +155,7 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
             _ => throw new ArgumentOutOfRangeException(nameof(category), category, null),
         };
 
-    private string DataJson(JsonObject record, string name)
+    private string BuildDataJson(JsonObject record, string name)
     {
         var copy = (JsonObject)record.DeepClone();
         copy.Remove("_versions");
@@ -169,6 +169,6 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
             copy["name"] = name;
         }
 
-        return copy.ToJsonString();
+        return DataJson.Serialize(copy);
     }
 }

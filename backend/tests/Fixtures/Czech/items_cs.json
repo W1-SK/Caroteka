@@ -1,0 +1,4 @@
+{
+  "Lektvar testování": { "name": "Lektvar testování", "originalName": "Potion of Testing", "source": "DMG", "typeRarity": "Lektvar, běžný", "entries": ["Testovací lektvar."] },
+  "Hůl testování": { "name": "Hůl testování", "originalName": "staff of testing", "source": "DMG", "typeRarity": "Hůl, velmi vzácná (vyžaduje sladění kouzelníkem)", "entries": ["Testovací hůl."] }
+}

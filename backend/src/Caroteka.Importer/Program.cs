@@ -1,13 +1,12 @@
-using Caroteka.Domain.Compendium;
-using Caroteka.Importer.FiveETools;
-using Caroteka.Importer.Mapping;
-using Caroteka.Importer.Reporting;
+using Caroteka.Api.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace Caroteka.Importer;
 
 public static class Program
 {
-    public static int Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         ImportOptions options;
         try
@@ -16,37 +15,57 @@ public static class Program
         }
         catch (ArgumentException exception)
         {
-            Console.Error.WriteLine(exception.Message);
-            Console.Error.WriteLine(ImportOptions.Usage);
+            await Console.Error.WriteLineAsync(exception.Message);
+            await Console.Error.WriteLineAsync(ImportOptions.Usage);
             return 2;
         }
 
-        // TODO: Czech pairing and the database upsert follow in the next importer step
+        Func<ApplicationDbContext>? createDbContext = null;
         if (!options.DryRun)
         {
-            Console.Error.WriteLine("Only --dry-run is supported so far.");
-            return 2;
-        }
-
-        var report = new ImportReport();
-        try
-        {
-            var data = FiveEToolsData.Load(options.FiveEToolsPath);
-            var pipeline = new EnglishPipeline(data, options.Scope, report);
-            foreach (var category in Enum.GetValues<CompendiumCategory>())
+            var configuration = new ConfigurationBuilder()
+                .AddUserSecrets(typeof(Program).Assembly, optional: true)
+                .AddEnvironmentVariables()
+                .Build();
+            var connectionString = options.ConnectionString ?? configuration.GetConnectionString("Default");
+            if (string.IsNullOrWhiteSpace(connectionString))
             {
-                pipeline.Build(category);
+                await Console.Error.WriteLineAsync(
+                    "No connection string: pass --connection or set ConnectionStrings__Default (or run with --dry-run).");
+                return 2;
             }
 
-            report.AddSourceWarnings(pipeline.Edition);
+            createDbContext = () =>
+            {
+                var builder = new DbContextOptionsBuilder<ApplicationDbContext>();
+                builder.UseCarotekaPostgres(connectionString);
+                return new ApplicationDbContext(builder.Options);
+            };
+        }
+
+        try
+        {
+            using var cancellation = new CancellationTokenSource();
+            Console.CancelKeyPress += (_, eventArgs) =>
+            {
+                eventArgs.Cancel = true;
+                cancellation.Cancel();
+            };
+
+            var report = await ImportRunner.RunAsync(options, createDbContext, cancellation.Token);
+            Console.WriteLine(report.Render(options.DryRun || report.HasFailures));
+            if (report.HasFailures)
+            {
+                await Console.Error.WriteLineAsync("Import failed; nothing was written.");
+                return 1;
+            }
+
+            return 0;
         }
         catch (ImportException exception)
         {
-            Console.Error.WriteLine(exception.Message);
+            await Console.Error.WriteLineAsync($"Import failed; nothing was written: {exception.Message}");
             return 1;
         }
-
-        Console.WriteLine(report.Render(options.DryRun));
-        return report.HasFailures ? 1 : 0;
     }
 }

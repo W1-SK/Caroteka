@@ -1,0 +1,3 @@
+{
+  "Goblin": { "name": "Goblin", "originalName": "Goblin", "source": "MM", "sizeType": "Malý humanoid (goblinoid), neutrální zlo", "ac": "15 (testovací zbroj)", "hp": "7 (2k6)", "speed": "6 sáhů", "entries": ["Testovací goblin."] }
+}

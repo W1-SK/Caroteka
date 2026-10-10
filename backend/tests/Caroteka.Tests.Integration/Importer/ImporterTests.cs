@@ -1,0 +1,108 @@
+using Caroteka.Domain.Compendium;
+using Caroteka.Importer;
+using Caroteka.Tests.Integration.Database;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Caroteka.Tests.Integration.Importer;
+
+public class ImporterTests(PostgresFixture database) : DatabaseTest(database)
+{
+    private readonly CancellationToken _cancellationToken = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Imports_fixture_in_both_languages()
+    {
+        var report = await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);
+
+        report.HasFailures.ShouldBeFalse(report.Render(dryRun: false));
+        report[CompendiumCategory.Monster].Imported.ShouldBe(14);
+        report[CompendiumCategory.Spell].Imported.ShouldBe(5);
+
+        await using var db = FixtureImport.CreateDbContext(Database.ConnectionString);
+        var fireball = await db.Spells.AsNoTracking().SingleAsync(s => s.Key == "fireball|phb" && s.Language == "cs", _cancellationToken);
+        fireball.Id.ShouldBe(CompendiumId.Create(CompendiumCategory.Spell, "fireball|phb", "cs"));
+        fireball.SchoolToken.ShouldBe("evocation");
+        fireball.IsSrd.ShouldBeFalse();
+        (await db.Spells.AsNoTracking().SingleAsync(s => s.Key == "fireball|phb" && s.Language == "en", _cancellationToken)).IsSrd.ShouldBeTrue();
+        (await db.Monsters.AsNoTracking().SingleAsync(m => m.Key == "elemental-spirit|mm", _cancellationToken)).ChallengeRating.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Second_run_changes_nothing()
+    {
+        await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);
+
+        var report = await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);
+
+        foreach (var category in Enum.GetValues<CompendiumCategory>())
+        {
+            report[category].Imported.ShouldBe(0, category.ToString());
+            report[category].Updated.ShouldBe(0, category.ToString());
+            report[category].MissingFromSource.ShouldBe(0, category.ToString());
+        }
+
+        report[CompendiumCategory.Monster].Unchanged.ShouldBe(14);
+    }
+
+    [Fact]
+    public async Task Changed_source_updates_record_and_keeps_id()
+    {
+        await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);
+        await ExecuteAsync("UPDATE spells SET name = 'Stale', level = 9 WHERE key = 'fireball|phb' AND language = 'en'");
+
+        var report = await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);
+
+        report[CompendiumCategory.Spell].Updated.ShouldBe(1);
+        await using var db = FixtureImport.CreateDbContext(Database.ConnectionString);
+        var fireball = await db.Spells.AsNoTracking().SingleAsync(s => s.Key == "fireball|phb" && s.Language == "en", _cancellationToken);
+        fireball.Name.ShouldBe("Fireball");
+        fireball.Level.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Homebrew_and_records_missing_from_source_are_kept_and_reported()
+    {
+        var owner = Guid.NewGuid();
+        await ExecuteAsync($"""
+            INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
+                level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
+                classes, damage_types, saving_throws)
+            VALUES (gen_random_uuid(), 'fireball|hb:{owner:D}', 'en', 'My Fireball', 'HB', false, 'Homebrew', '{owner:D}', '{"{}"}',
+                3, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}');
+            INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, data_json,
+                level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
+                classes, damage_types, saving_throws)
+            VALUES (gen_random_uuid(), 'retired-spell|phb', 'en', 'Retired', 'PHB', false, 'Full', '{"{}"}',
+                1, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}');
+            """);
+
+        var report = await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);
+
+        report[CompendiumCategory.Spell].MissingFromSource.ShouldBe(1);
+        await using var db = FixtureImport.CreateDbContext(Database.ConnectionString);
+        (await db.Spells.CountAsync(s => s.OwnerUserId == owner, _cancellationToken)).ShouldBe(1);
+        (await db.Spells.CountAsync(s => s.Key == "retired-spell|phb", _cancellationToken)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Srd_scope_imports_only_srd_content()
+    {
+        var report = await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Srd, _cancellationToken);
+
+        report.HasFailures.ShouldBeFalse(report.Render(dryRun: false));
+        await using var db = FixtureImport.CreateDbContext(Database.ConnectionString);
+        (await db.Spells.AllAsync(s => s.IsSrd, _cancellationToken)).ShouldBeTrue();
+        (await db.Monsters.AllAsync(m => m.IsSrd, _cancellationToken)).ShouldBeTrue();
+        (await db.Spells.CountAsync(s => s.Language == "cs", _cancellationToken)).ShouldBe(2);
+        (await db.Books.CountAsync(_cancellationToken)).ShouldBe(0);
+    }
+
+    private async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(Database.ConnectionString);
+        await connection.OpenAsync(_cancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(_cancellationToken);
+    }
+}
