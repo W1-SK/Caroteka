@@ -6,4 +6,8 @@ public static class CompendiumDbFunctions
     // queries must use exactly lower(public.immutable_unaccent(column)) for the planner to pick those indexes.
     public static string? Unaccent(string? text) =>
         throw new InvalidOperationException($"{nameof(Unaccent)} can only be used in LINQ queries translated to SQL.");
+
+    // SQL lower(); string.ToLower() would be flagged as culture-dependent although it never runs in .NET.
+    public static string? Lower(string? text) =>
+        throw new InvalidOperationException($"{nameof(Lower)} can only be used in LINQ queries translated to SQL.");
 }

@@ -8,6 +8,7 @@ public class StartupValidationTests
     [InlineData("Jwt:Secret", "", "Jwt:Secret is not configured")]
     [InlineData("Jwt:Secret", "too-short", "Jwt:Secret must be at least 32 bytes")]
     [InlineData("ConnectionStrings:Default", "", "ConnectionStrings:Default is not configured")]
+    [InlineData("Compendium:DefaultLanguage", "de", "Compendium:DefaultLanguage must be one of: cs, en")]
     public void Host_fails_to_start_with_invalid_configuration(string key, string value, string expectedMessage)
     {
         using var factory = new CarotekaApiFactory().WithSetting(key, value);

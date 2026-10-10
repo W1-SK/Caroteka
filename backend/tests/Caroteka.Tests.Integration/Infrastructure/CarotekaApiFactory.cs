@@ -23,6 +23,7 @@ public class CarotekaApiFactory : WebApplicationFactory<Program>
         ["ConnectionStrings:Default"] = "Host=localhost;Port=1;Database=caroteka_tests;Username=tests;Password=tests",
         ["Cors:AllowedOrigins:0"] = AllowedOrigin,
         ["ForwardedHeaders:DirectExposure"] = "true",
+        ["Compendium:SrdOnly"] = "false",
         ["RateLimiting:Global:PermitLimit"] = "1000",
         ["RateLimiting:Global:WindowSeconds"] = "60",
         ["RateLimiting:Auth:PermitLimit"] = "1000",

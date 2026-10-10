@@ -81,7 +81,7 @@ public class ImporterTests(PostgresFixture database) : DatabaseTest(database)
 
         report[CompendiumCategory.Spell].MissingFromSource.ShouldBe(1);
         await using var db = FixtureImport.CreateDbContext(Database.ConnectionString);
-        (await db.Spells.CountAsync(s => s.OwnerUserId == owner, _cancellationToken)).ShouldBe(1);
+        (await db.Spells.IgnoreQueryFilters().CountAsync(s => s.OwnerUserId == owner, _cancellationToken)).ShouldBe(1);
         (await db.Spells.CountAsync(s => s.Key == "retired-spell|phb", _cancellationToken)).ShouldBe(1);
     }
 

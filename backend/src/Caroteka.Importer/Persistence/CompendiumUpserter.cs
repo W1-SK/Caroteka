@@ -37,7 +37,8 @@ internal sealed class CompendiumUpserter(ApplicationDbContext db, ImportReport r
         foreach (var batch in rows.Chunk(BatchSize))
         {
             var ids = batch.Select(row => row.Id).ToList();
-            var existing = await set.Where(entry => ids.Contains(entry.Id)).ToDictionaryAsync(entry => entry.Id, cancellationToken);
+            // The importer owns every official row and must see homebrew to refuse touching it.
+            var existing = await set.IgnoreQueryFilters().Where(entry => ids.Contains(entry.Id)).ToDictionaryAsync(entry => entry.Id, cancellationToken);
 
             foreach (var row in batch)
             {
@@ -75,7 +76,7 @@ internal sealed class CompendiumUpserter(ApplicationDbContext db, ImportReport r
         }
 
         var imported = rows.Select(row => row.Id).ToHashSet();
-        var official = await set.AsNoTracking()
+        var official = await set.IgnoreQueryFilters().AsNoTracking()
             .Where(entry => entry.OwnerUserId == null)
             .Select(entry => entry.Id)
             .ToListAsync(cancellationToken);
