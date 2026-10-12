@@ -10,11 +10,1852 @@ servers:
       api_host:
         default: api.caroteka.cz
         description: Host name of the API server.
-paths: { }
+paths:
+  /spells:
+    get:
+      tags:
+        - Spells
+      summary: List and search spells
+      operationId: getSpells
+      parameters:
+        - name: level
+          in: query
+          description: 'Spell level, 0 = cantrip.'
+          schema:
+            type: integer
+            format: int32
+        - name: school
+          in: query
+          description: 'School of magic as a filter token, e.g. evocation (see /search/filters).'
+          schema:
+            type: string
+        - name: className
+          in: query
+          description: 'Class that has the spell on its list, e.g. wizard.'
+          schema:
+            type: string
+        - name: isRitual
+          in: query
+          schema:
+            type: boolean
+        - name: requiresConcentration
+          in: query
+          schema:
+            type: boolean
+        - name: damageType
+          in: query
+          description: 'Damage type, e.g. fire.'
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfSpellDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/spells/{id}':
+    get:
+      tags:
+        - Spells
+      summary: Spell detail
+      operationId: getSpellById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpellDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /races:
+    get:
+      tags:
+        - Races
+      summary: List races
+      operationId: getRaces
+      parameters:
+        - name: size
+          in: query
+          description: 'Size as a filter token, e.g. medium.'
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfRaceDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/races/{id}':
+    get:
+      tags:
+        - Races
+      summary: Race detail
+      operationId: getRaceById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /monsters:
+    get:
+      tags:
+        - Monsters
+      summary: List and search monsters
+      operationId: getMonsters
+      parameters:
+        - name: minCr
+          in: query
+          description: 'Minimum challenge rating, e.g. 0.25. Creatures without a challenge rating are excluded.'
+          schema:
+            type: number
+            format: double
+        - name: maxCr
+          in: query
+          description: Maximum challenge rating. Creatures without a challenge rating are excluded.
+          schema:
+            type: number
+            format: double
+        - name: type
+          in: query
+          description: 'Creature type as a filter token, e.g. undead (see /search/filters).'
+          schema:
+            type: string
+        - name: size
+          in: query
+          description: 'Size as a filter token, e.g. large.'
+          schema:
+            type: string
+        - name: alignment
+          in: query
+          description: 'Alignment as a filter token, e.g. chaotic evil.'
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfMonsterDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/monsters/{id}':
+    get:
+      tags:
+        - Monsters
+      summary: Monster detail
+      operationId: getMonsterById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonsterDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /items:
+    get:
+      tags:
+        - Items
+      summary: List and search items
+      operationId: getItems
+      parameters:
+        - name: type
+          in: query
+          description: 'Item type as a filter token, e.g. potion (see /search/filters).'
+          schema:
+            type: string
+        - name: rarity
+          in: query
+          description: 'Rarity as a filter token, e.g. very rare.'
+          schema:
+            type: string
+        - name: requiresAttunement
+          in: query
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfItemDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/items/{id}':
+    get:
+      tags:
+        - Items
+      summary: Item detail
+      operationId: getItemById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /feats:
+    get:
+      tags:
+        - Feats
+      summary: List feats
+      operationId: getFeats
+      parameters:
+        - name: category
+          in: query
+          description: 'Feat category, e.g. General.'
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfFeatDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/feats/{id}':
+    get:
+      tags:
+        - Feats
+      summary: Feat detail
+      operationId: getFeatById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /conditions:
+    get:
+      tags:
+        - Conditions
+      summary: List conditions and diseases
+      operationId: getConditions
+      parameters:
+        - name: type
+          in: query
+          description: 'Kind as a filter token: condition, disease or status.'
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfConditionDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/conditions/{id}':
+    get:
+      tags:
+        - Conditions
+      summary: Condition detail
+      operationId: getConditionById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConditionDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /classes:
+    get:
+      tags:
+        - Classes
+      summary: List classes
+      operationId: getClasses
+      parameters:
+        - name: hitDie
+          in: query
+          description: 'Hit die, e.g. d8 or 8.'
+          schema:
+            type: string
+        - name: primaryAbility
+          in: query
+          description: 'Ability name contained in the primary ability, e.g. Strength.'
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfClassDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/classes/{id}':
+    get:
+      tags:
+        - Classes
+      summary: Class detail
+      operationId: getClassById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /books:
+    get:
+      tags:
+        - Books
+      summary: List source books
+      operationId: getBooks
+      parameters:
+        - name: group
+          in: query
+          description: 'Book group, e.g. core or supplement.'
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfBookDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/books/{id}':
+    get:
+      tags:
+        - Books
+      summary: Book detail
+      operationId: getBookById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /backgrounds:
+    get:
+      tags:
+        - Backgrounds
+      summary: List backgrounds
+      operationId: getBackgrounds
+      parameters:
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfBackgroundDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/backgrounds/{id}':
+    get:
+      tags:
+        - Backgrounds
+      summary: Background detail
+      operationId: getBackgroundById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackgroundDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /adventures:
+    get:
+      tags:
+        - Adventures
+      summary: List adventures
+      operationId: getAdventures
+      parameters:
+        - name: minLevel
+          in: query
+          description: Only adventures that still cover this character level or higher.
+          schema:
+            type: integer
+            format: int32
+        - name: maxLevel
+          in: query
+          description: Only adventures that start at this character level or lower.
+          schema:
+            type: integer
+            format: int32
+        - name: search
+          in: query
+          description: Text search in the name (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: 'Source book code, e.g. PHB.'
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfAdventureDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/adventures/{id}':
+    get:
+      tags:
+        - Adventures
+      summary: Adventure detail
+      operationId: getAdventureById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdventureDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
 components:
+  schemas:
+    AdventureDto:
+      required:
+        - code
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        code:
+          type: string
+        storyline:
+          type: string
+          nullable: true
+        minLevel:
+          type: integer
+          format: int32
+          nullable: true
+        maxLevel:
+          type: integer
+          format: int32
+          nullable: true
+        published:
+          type: string
+          format: date
+          nullable: true
+        author:
+          type: string
+          nullable: true
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    BackgroundDto:
+      required:
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        skillProficiencies:
+          type: string
+          nullable: true
+        toolProficiencies:
+          type: string
+          nullable: true
+        languages:
+          type: string
+          nullable: true
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    BookDto:
+      required:
+        - code
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        code:
+          type: string
+        bookGroup:
+          type: string
+          nullable: true
+        published:
+          type: string
+          format: date
+          nullable: true
+        author:
+          type: string
+          nullable: true
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    ClassDto:
+      required:
+        - hitDie
+        - primaryAbility
+        - savingThrows
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        hitDie:
+          type: string
+          description: 'Hit die, e.g. d8.'
+        primaryAbility:
+          type: string
+        savingThrows:
+          type: string
+        spellcastingAbility:
+          type: string
+          nullable: true
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    ConditionDto:
+      required:
+        - conditionType
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        conditionType:
+          type: string
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    FeatDto:
+      required:
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        category:
+          type: string
+          nullable: true
+        prerequisite:
+          type: string
+          nullable: true
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    ItemDto:
+      required:
+        - itemType
+        - rarity
+        - requiresAttunement
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        itemType:
+          type: string
+        rarity:
+          type: string
+        requiresAttunement:
+          type: boolean
+        attunementRequirement:
+          type: string
+          nullable: true
+        weight:
+          type: number
+          description: Weight in pounds.
+          format: double
+          nullable: true
+        valueInCopper:
+          type: integer
+          format: int64
+          nullable: true
+        damage:
+          type: string
+          nullable: true
+        properties:
+          type: string
+          nullable: true
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    MonsterDto:
+      required:
+        - size
+        - type
+        - alignment
+        - armorClass
+        - hitPoints
+        - hitPointsFormula
+        - speed
+        - challengeRatingString
+        - strength
+        - dexterity
+        - constitution
+        - intelligence
+        - wisdom
+        - charisma
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        size:
+          type: string
+        type:
+          type: string
+        alignment:
+          type: string
+        armorClass:
+          type: integer
+          format: int32
+        hitPoints:
+          type: integer
+          format: int32
+        hitPointsFormula:
+          type: string
+        speed:
+          type: string
+        challengeRating:
+          type: number
+          description: Numeric challenge rating; null for creatures without one (challengeRatingString is then "—").
+          format: double
+          nullable: true
+        challengeRatingString:
+          type: string
+        strength:
+          type: integer
+          format: int32
+        dexterity:
+          type: integer
+          format: int32
+        constitution:
+          type: integer
+          format: int32
+        intelligence:
+          type: integer
+          format: int32
+        wisdom:
+          type: integer
+          format: int32
+        charisma:
+          type: integer
+          format: int32
+        senses:
+          type: string
+          nullable: true
+        languages:
+          type: string
+          nullable: true
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    PagedResultOfAdventureDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdventureDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfBackgroundDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BackgroundDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfBookDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfClassDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfConditionDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConditionDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfFeatDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfItemDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfMonsterDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonsterDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfRaceDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RaceDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfSpellDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpellDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        status:
+          type: integer
+          format: int32
+          nullable: true
+        detail:
+          type: string
+          nullable: true
+        instance:
+          type: string
+          nullable: true
+    RaceDto:
+      required:
+        - size
+        - speed
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        size:
+          type: string
+        speed:
+          type: string
+        abilityBonuses:
+          type: string
+          nullable: true
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    SortOrder:
+      type: integer
+    SpellDto:
+      required:
+        - level
+        - school
+        - castingTime
+        - range
+        - components
+        - duration
+        - classes
+        - isRitual
+        - requiresConcentration
+        - id
+        - key
+        - language
+        - name
+        - source
+        - dataJson
+      type: object
+      properties:
+        level:
+          type: integer
+          format: int32
+        school:
+          type: string
+        castingTime:
+          type: string
+        range:
+          type: string
+        components:
+          type: string
+        duration:
+          type: string
+        classes:
+          type: string
+        isRitual:
+          type: boolean
+        requiresConcentration:
+          type: boolean
+        damageTypes:
+          type: string
+          nullable: true
+        savingThrow:
+          type: string
+          nullable: true
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: 'Stable identifier shared by all translations of the record, e.g. fireball|phb.'
+        language:
+          type: string
+          description: 'Language of this record: cs or en.'
+        name:
+          type: string
+        originalName:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        source:
+          type: string
+        page:
+          type: integer
+          format: int32
+          nullable: true
+        dataJson:
+          type: string
+          description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
   securitySchemes:
     bearerAuth:
       type: http
       description: Access token issued at login or refresh.
       scheme: bearer
       bearerFormat: JWT
+tags:
+  - name: Spells
+  - name: Races
+  - name: Monsters
+  - name: Items
+  - name: Feats
+  - name: Conditions
+  - name: Classes
+  - name: Books
+  - name: Backgrounds
+  - name: Adventures

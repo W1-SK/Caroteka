@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Caroteka.Tests.Integration" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Caroteka.Domain\Caroteka.Domain.csproj" />
   </ItemGroup>
 </Project>

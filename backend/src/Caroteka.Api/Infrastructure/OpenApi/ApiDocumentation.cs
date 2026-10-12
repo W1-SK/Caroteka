@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
@@ -27,7 +29,11 @@ public static class ApiDocumentation
                 description.RelativePath?.StartsWith(ApiRoutes.Prefix + "/", StringComparison.Ordinal) == true
                 && (description.GroupName is null || description.GroupName == DocumentName);
             options.AddDocumentTransformer(DescribeDocument);
+            options.AddOperationTransformer(DescribeQueryParameters);
         });
+
+        // Schema generation reads these options; numbers are numbers, not "integer or numeric string".
+        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 
         return services;
     }
@@ -55,6 +61,40 @@ public static class ApiDocumentation
         app.MapGet("/docs", () => Results.Redirect($"/scalar/{DocumentName}")).ExcludeFromDescription();
 
         return app;
+    }
+
+    // Query binding is case-insensitive, but the document should show the camelCase names clients send;
+    // computed [BindNever] members of query objects are not parameters at all.
+    private static Task DescribeQueryParameters(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        if (operation.Parameters is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        var unbindable = context.Description.ParameterDescriptions
+            .Where(parameter => parameter.ModelMetadata is { IsBindingAllowed: false })
+            .Select(parameter => parameter.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var parameter in operation.Parameters.ToList())
+        {
+            if (parameter.In != ParameterLocation.Query)
+            {
+                continue;
+            }
+
+            if (parameter.Name is { } name && unbindable.Contains(name))
+            {
+                operation.Parameters.Remove(parameter);
+            }
+            else if (parameter is OpenApiParameter concrete && concrete.Name is not null)
+            {
+                concrete.Name = JsonNamingPolicy.CamelCase.ConvertName(concrete.Name);
+            }
+        }
+
+        return Task.CompletedTask;
     }
 
     private static Task DescribeDocument(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)

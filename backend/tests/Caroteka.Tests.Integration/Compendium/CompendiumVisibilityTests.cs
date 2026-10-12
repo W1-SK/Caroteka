@@ -1,0 +1,73 @@
+using System.Net;
+using Caroteka.Domain.Compendium;
+using Caroteka.Importer;
+using Caroteka.Tests.Integration.Database;
+using Caroteka.Tests.Integration.Infrastructure;
+using Npgsql;
+
+namespace Caroteka.Tests.Integration.Compendium;
+
+public class SrdLockTests(PostgresFixture database) : CompendiumApiTest(database)
+{
+    protected override CarotekaApiFactory Configure(CarotekaApiFactory factory) => factory.WithSetting("Compendium:SrdOnly", "true");
+
+    [Fact]
+    public async Task Locked_api_lists_only_srd_records_and_falls_back_to_the_srd_original()
+    {
+        // The Czech Fireball is a commercial translation, so the English SRD record takes its place.
+        var page = await GetJsonAsync("/api/v1/spells?language=cs");
+
+        page.GetProperty("items").EnumerateArray()
+            .Select(item => $"{item.GetProperty("key").GetString()}/{item.GetProperty("language").GetString()}")
+            .ShouldBe(["acid-arrow|phb/en", "fireball|phb/en"]);
+        (await GetKeysAsync("/api/v1/books")).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Locked_api_hides_non_srd_details()
+    {
+        var czech = CompendiumId.Create(CompendiumCategory.Spell, "fireball|phb", CompendiumLanguage.Czech);
+        var nonSrd = CompendiumId.Create(CompendiumCategory.Spell, "detect-testing|phb", CompendiumLanguage.English);
+
+        using var czechResponse = await Client.GetAsync($"/api/v1/spells/{czech}", CancellationToken);
+        using var nonSrdResponse = await Client.GetAsync($"/api/v1/spells/{nonSrd}", CancellationToken);
+
+        czechResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        nonSrdResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+}
+
+public class SrdScopeImportTests(PostgresFixture database) : CompendiumApiTest(database)
+{
+    private protected override ImportScope Scope => ImportScope.Srd;
+
+    [Fact]
+    public async Task Srd_translation_is_served_in_czech()
+    {
+        (await GetNamesAsync("/api/v1/spells?language=cs")).ShouldBe(["Kyselinová střela", "Ohnivá koule"]);
+    }
+}
+
+public class HomebrewVisibilityTests(PostgresFixture database) : CompendiumApiTest(database)
+{
+    [Fact]
+    public async Task Homebrew_is_hidden_from_public_reads()
+    {
+        var owner = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        await using (var connection = new NpgsqlConnection(Database.ConnectionString))
+        {
+            await connection.OpenAsync(CancellationToken);
+            await using var command = new NpgsqlCommand($"""
+                INSERT INTO conditions (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
+                    condition_type, condition_type_token)
+                VALUES ('{id}', 'cursed|hb:{owner}', 'en', 'Cursed', 'HB', false, 'Homebrew', '{owner}', '{"{}"}', 'Condition', 'condition');
+                """, connection);
+            await command.ExecuteNonQueryAsync(CancellationToken);
+        }
+
+        (await GetNamesAsync("/api/v1/conditions?language=en")).ShouldNotContain("Cursed");
+        using var response = await Client.GetAsync($"/api/v1/conditions/{id}", CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+}

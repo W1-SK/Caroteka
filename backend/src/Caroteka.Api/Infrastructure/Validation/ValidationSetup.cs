@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Caroteka.Api.Infrastructure.Errors;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +20,11 @@ public static class ValidationSetup
                 options.Filters.Add<FluentValidationFilter>();
                 UseGenericBindingMessages(options.ModelBindingMessageProvider);
             })
-            .AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false)
+            .AddJsonOptions(options =>
+            {
+                options.AllowInputFormatterExceptionMessages = false;
+                options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+            })
             .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = ProblemDetailsSetup.CreateBindingProblem);
     }
 
