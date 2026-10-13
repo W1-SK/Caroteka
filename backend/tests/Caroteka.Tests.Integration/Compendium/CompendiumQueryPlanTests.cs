@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text;
+using Caroteka.Api.Features.Compendium.Search;
 using Caroteka.Api.Features.Compendium.Spells;
 using Caroteka.Tests.Integration.Database;
 using Microsoft.EntityFrameworkCore;
@@ -26,19 +27,27 @@ public class CompendiumQueryPlanTests(PostgresFixture database) : CompendiumApiT
             _ => new SpellQuery { Search = "ohniv", Language = "en" },
         };
 
-        var plan = await ExplainAsync(query);
+        var plan = await ExplainAsync(services => services.GetRequiredService<SpellQueries>().Filter(query));
 
         plan.ShouldContain(index, Case.Sensitive, plan);
     }
 
-    private async Task<string> ExplainAsync(SpellQuery query)
+    [Fact]
+    public async Task Quick_search_reaches_the_trigram_indexes_through_the_view()
+    {
+        var plan = await ExplainAsync(services => services.GetRequiredService<QuickSearch>().Build(new QuickSearchQuery { Q = "ohniv", Language = "cs" }));
+
+        plan.ShouldContain("ix_spells_name_trgm", Case.Sensitive, plan);
+        plan.ShouldContain("ix_spells_original_name_trgm", Case.Sensitive, plan);
+    }
+
+    private async Task<string> ExplainAsync(Func<IServiceProvider, IQueryable> build)
     {
         await using var factory = Database.CreateFactory();
         await using var scope = factory.Services.CreateAsyncScope();
-        var spells = scope.ServiceProvider.GetRequiredService<SpellQueries>();
         var db = scope.ServiceProvider.GetRequiredService<Caroteka.Api.Infrastructure.Persistence.ApplicationDbContext>();
 
-        await using var command = spells.Filter(query).CreateDbCommand();
+        await using var command = build(scope.ServiceProvider).CreateDbCommand();
         await db.Database.OpenConnectionAsync(CancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(CancellationToken);
         await db.Database.ExecuteSqlRawAsync(

@@ -1,4 +1,5 @@
 using Caroteka.Api.Features.Compendium;
+using Caroteka.Api.Features.Compendium.Search;
 using Caroteka.Domain.Compendium;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -32,6 +33,8 @@ public sealed class ApplicationDbContext(
 
     public DbSet<Adventure> Adventures => Set<Adventure>();
 
+    public DbSet<CompendiumSearchEntry> CompendiumSearch => Set<CompendiumSearchEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
@@ -44,6 +47,10 @@ public sealed class ApplicationDbContext(
             .HasName("lower")
             .IsBuiltIn();
 
+        modelBuilder.HasDbFunction(typeof(CompendiumDbFunctions).GetMethod(nameof(CompendiumDbFunctions.Similarity))!)
+            .HasName("similarity")
+            .HasSchema("public");
+
         ApplyCompendiumFilters<Spell>(modelBuilder);
         ApplyCompendiumFilters<Monster>(modelBuilder);
         ApplyCompendiumFilters<Item>(modelBuilder);
@@ -54,6 +61,11 @@ public sealed class ApplicationDbContext(
         ApplyCompendiumFilters<Condition>(modelBuilder);
         ApplyCompendiumFilters<Book>(modelBuilder);
         ApplyCompendiumFilters<Adventure>(modelBuilder);
+
+        // The view has no base class in common with the tables, so it repeats the same two filters.
+        var search = modelBuilder.Entity<CompendiumSearchEntry>();
+        search.HasQueryFilter(CompendiumQueryFilters.SrdOnly, entry => !_srdOnly || entry.IsSrd);
+        search.HasQueryFilter(CompendiumQueryFilters.Visibility, entry => entry.OwnerUserId == null);
     }
 
     private void ApplyCompendiumFilters<TEntry>(ModelBuilder modelBuilder)

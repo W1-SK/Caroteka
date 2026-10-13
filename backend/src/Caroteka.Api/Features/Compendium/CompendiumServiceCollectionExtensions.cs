@@ -7,6 +7,7 @@ using Caroteka.Api.Features.Compendium.Feats;
 using Caroteka.Api.Features.Compendium.Items;
 using Caroteka.Api.Features.Compendium.Monsters;
 using Caroteka.Api.Features.Compendium.Races;
+using Caroteka.Api.Features.Compendium.Search;
 using Caroteka.Api.Features.Compendium.Spells;
 
 namespace Caroteka.Api.Features.Compendium;
@@ -26,6 +27,7 @@ public static class CompendiumServiceCollectionExtensions
         services.AddScoped<ConditionQueries>();
         services.AddScoped<BookQueries>();
         services.AddScoped<AdventureQueries>();
+        services.AddScoped<QuickSearch>();
 
         return services;
     }

@@ -128,6 +128,44 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /search:
+    get:
+      tags:
+        - Search
+      summary: Quick search across all compendium collections
+      operationId: quickSearch
+      parameters:
+        - name: q
+          in: query
+          description: Search text (diacritics and case are ignored; also matches the English name).
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: 'Maximum number of results (1-50, default 10).'
+          schema:
+            type: integer
+            format: int32
+        - name: language
+          in: query
+          description: 'Content language: cs or en. Defaults to the server setting.'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuickSearchItemDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /races:
     get:
       tags:
@@ -1729,6 +1767,36 @@ components:
         instance:
           type: string
           nullable: true
+    QuickSearchItemDto:
+      required:
+        - id
+        - name
+        - category
+        - source
+        - language
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        category:
+          type: string
+          description: 'Collection of the record, equal to its route segment: spells, monsters, items, classes, races, backgrounds, feats, conditions, books, adventures.'
+        source:
+          type: string
+        badge:
+          type: string
+          description: 'Short label for the result, e.g. the school of a spell or the challenge rating of a monster.'
+          nullable: true
+        snippet:
+          type: string
+          description: English name of a translated record.
+          nullable: true
+        language:
+          type: string
+          description: 'Language of the record: cs or en.'
     RaceDto:
       required:
         - size
@@ -1850,6 +1918,7 @@ components:
       bearerFormat: JWT
 tags:
   - name: Spells
+  - name: Search
   - name: Races
   - name: Monsters
   - name: Items
