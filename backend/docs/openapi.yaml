@@ -166,6 +166,31 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /search/filters:
+    get:
+      tags:
+        - Search
+      summary: Values and labels for the compendium filters
+      operationId: getSearchFilters
+      parameters:
+        - name: language
+          in: query
+          description: 'Language of the labels: cs or en. Defaults to the server setting.'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompendiumFilterMetadataDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /races:
     get:
       tags:
@@ -1235,6 +1260,73 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    CompendiumFilterLabelsDto:
+      required:
+        - schoolsOfMagic
+        - monsterTypes
+        - itemRarities
+      type: object
+      properties:
+        schoolsOfMagic:
+          type: object
+          additionalProperties:
+            type: string
+        monsterTypes:
+          type: object
+          additionalProperties:
+            type: string
+        itemRarities:
+          type: object
+          additionalProperties:
+            type: string
+    CompendiumFilterMetadataDto:
+      required:
+        - categories
+        - schoolsOfMagic
+        - monsterTypes
+        - itemRarities
+        - sources
+        - hitDice
+        - challengeRatings
+        - labels
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            type: string
+          description: 'Collections, equal to their route segments.'
+        schoolsOfMagic:
+          type: array
+          items:
+            type: string
+          description: School filter tokens for /spells?school=.
+        monsterTypes:
+          type: array
+          items:
+            type: string
+          description: Creature type filter tokens for /monsters?type=.
+        itemRarities:
+          type: array
+          items:
+            type: string
+          description: 'Rarity filter tokens for /items?rarity=, from common to artifact.'
+        sources:
+          type: array
+          items:
+            type: string
+        hitDice:
+          type: array
+          items:
+            type: string
+          description: 'Hit dice of the classes, e.g. d8.'
+        challengeRatings:
+          type: array
+          items:
+            type: string
+          description: 'Challenge ratings present in the data, ascending: 0, 1/8, 1/4, 1/2, 1, ... 30. Use with minCr/maxCr after converting fractions.'
+        labels:
+          $ref: '#/components/schemas/CompendiumFilterLabelsDto'
     ConditionDto:
       required:
         - conditionType

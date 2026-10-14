@@ -38,6 +38,7 @@ app.UseApiDocumentation();
 app.UseRouting();
 app.UseCors(CorsSetup.FrontendPolicy);
 app.UseRateLimiter();
+app.UseOutputCache();
 
 app.MapHealthEndpoints();
 app.MapControllers();

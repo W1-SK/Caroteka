@@ -28,6 +28,8 @@ public static class CompendiumServiceCollectionExtensions
         services.AddScoped<BookQueries>();
         services.AddScoped<AdventureQueries>();
         services.AddScoped<QuickSearch>();
+        services.AddScoped<SearchFilters>();
+        services.AddCompendiumCaching();
 
         return services;
     }

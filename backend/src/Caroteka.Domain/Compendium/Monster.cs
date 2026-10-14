@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Caroteka.Domain.Compendium;
 
 public sealed class Monster : CompendiumEntry
@@ -6,6 +8,14 @@ public sealed class Monster : CompendiumEntry
 
     // Shown when a statblock has no fixed rating (summoned creatures scale with the spell level).
     public const string UnratedDisplay = "—";
+
+    public static string FormatChallengeRating(decimal rating) => rating switch
+    {
+        0.125m => "1/8",
+        0.25m => "1/4",
+        0.5m => "1/2",
+        _ => rating.ToString("0.###", CultureInfo.InvariantCulture),
+    };
 
     private Monster()
     {

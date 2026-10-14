@@ -47,12 +47,4 @@ internal static class ChallengeRating
 
     public static double ExperiencePoints(string rating) =>
         Experience.TryGetValue(rating, out var xp) ? xp : 0;
-
-    public static string Format(decimal rating) => rating switch
-    {
-        0.125m => "1/8",
-        0.25m => "1/4",
-        0.5m => "1/2",
-        _ => rating.ToString("0.###", CultureInfo.InvariantCulture),
-    };
 }
