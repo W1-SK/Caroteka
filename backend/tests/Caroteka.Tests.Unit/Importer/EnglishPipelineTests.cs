@@ -143,6 +143,17 @@ public class EnglishPipelineTests
     }
 
     [Fact]
+    public void Srd_scope_limits_spell_classes_to_srd_classes()
+    {
+        Rows<SpellRow>(ImportScope.Full, CompendiumCategory.Spell)["acid-arrow|phb"].Classes.ShouldBe(["artificer", "cleric", "wizard"]);
+
+        // Artificer (non-SRD book) and the classVariant list are dropped; the fixture's only SRD class is the wizard.
+        var srd = Rows<SpellRow>(ImportScope.Srd, CompendiumCategory.Spell);
+        srd["acid-arrow|phb"].Classes.ShouldBe(["wizard"]);
+        srd["fireball|phb"].Classes.ShouldBe(["wizard"]);
+    }
+
+    [Fact]
     public void Spell_classes_skip_revised_lists()
     {
         var spells = Rows<SpellRow>(ImportScope.Full, CompendiumCategory.Spell);

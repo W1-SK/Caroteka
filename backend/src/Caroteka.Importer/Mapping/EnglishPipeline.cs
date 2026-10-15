@@ -22,6 +22,7 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
     private readonly CopyResolver _resolver = new(data.Pools);
     private readonly EditionPolicy _edition = new(data.Books, data.Adventures);
     private readonly SrdReferences _srdReferences = new(data);
+    private readonly IReadOnlySet<string>? _srdClasses = scope == ImportScope.Srd ? SrdClasses(data) : null;
 
     public EditionPolicy Edition => _edition;
 
@@ -147,7 +148,7 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
     private MapOutcome Map(CompendiumCategory category, string kind, JsonObject record, CompendiumEntryHeader header, string originalName) =>
         category switch
         {
-            CompendiumCategory.Spell => SpellMapping.Map(record, header, originalName, data.SpellSourceLookup, _edition),
+            CompendiumCategory.Spell => SpellMapping.Map(record, header, originalName, data.SpellSourceLookup, _edition, _srdClasses),
             CompendiumCategory.Monster => MonsterMapping.Map(record, header),
             CompendiumCategory.Item => ItemMapping.Map(record, header),
             CompendiumCategory.Class => CharacterOptionMapping.Class(record, header),
@@ -180,4 +181,9 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
         return DataJson.Serialize(copy);
     }
 
+    private static HashSet<string> SrdClasses(FiveEToolsData data) =>
+        data.Records[CompendiumCategory.Class]
+            .Where(record => record.Data["srd"] is JsonValue flag && flag.TryGetValue<bool>(out var srd) && srd)
+            .Select(record => SpellMapping.ClassKey(record.Data["name"]?.GetValue<string>() ?? "", record.Data["source"]?.GetValue<string>() ?? ""))
+            .ToHashSet(StringComparer.Ordinal);
 }

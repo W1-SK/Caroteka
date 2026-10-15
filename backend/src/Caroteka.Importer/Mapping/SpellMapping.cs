@@ -13,13 +13,22 @@ internal static class SpellMapping
         ["V"] = "Evocation", ["I"] = "Illusion", ["N"] = "Necromancy", ["T"] = "Transmutation", ["P"] = "Psionic",
     };
 
-    public static MapOutcome Map(JsonObject data, CompendiumEntryHeader header, string originalName, JsonObject lookup, EditionPolicy edition)
+    public static string ClassKey(string name, string source) => $"{name.ToLowerInvariant()}|{source.ToLowerInvariant()}";
+
+    // srdClasses restricts the class lists to SRD classes (SRD scope); null keeps every 2014 class.
+    public static MapOutcome Map(
+        JsonObject data,
+        CompendiumEntryHeader header,
+        string originalName,
+        JsonObject lookup,
+        EditionPolicy edition,
+        IReadOnlySet<string>? srdClasses = null)
     {
         var context = $"spell '{originalName}|{header.Source}'";
         var schoolCode = String(data["school"]) ?? throw new ImportException($"{context}: missing school.");
         var school = Schools.TryGetValue(schoolCode, out var name) ? name : throw new ImportException($"{context}: unknown school '{schoolCode}'.");
         var duration = data["duration"] as JsonArray ?? [];
-        var classes = Classes(data, header.Source, originalName, lookup, edition);
+        var classes = Classes(data, header.Source, originalName, lookup, edition, srdClasses);
         var damageTypes = Strings(data["damageInflict"]).ToList();
         var savingThrows = Strings(data["savingThrow"]).ToList();
 
@@ -44,12 +53,15 @@ internal static class SpellMapping
 
     // Class spell lists live in a generated lookup keyed by spell source and name. Lists that only
     // exist in 2024 books (or whose class is a 2024 class) are not part of the 2014 compendium.
-    private static List<string> Classes(JsonObject data, string source, string name, JsonObject lookup, EditionPolicy edition)
+    private static List<string> Classes(
+        JsonObject data, string source, string name, JsonObject lookup, EditionPolicy edition, IReadOnlySet<string>? srdClasses)
     {
+        // classVariant lists come from later books (optional class features), never from the SRD.
+        string[] groups = srdClasses is null ? ["class", "classVariant"] : ["class"];
         var classes = new SortedSet<string>(StringComparer.Ordinal);
         if (lookup[source.ToLowerInvariant()]?[name.ToLowerInvariant()] is JsonObject entry)
         {
-            foreach (var group in new[] { "class", "classVariant" })
+            foreach (var group in groups)
             {
                 if (entry[group] is not JsonObject bySource)
                 {
@@ -65,6 +77,11 @@ internal static class SpellMapping
 
                     foreach (var (className, detail) in classList)
                     {
+                        if (srdClasses is not null && !srdClasses.Contains(ClassKey(className, classSource)))
+                        {
+                            continue;
+                        }
+
                         var definedIn = Strings((detail as JsonObject)?["definedInSources"]).ToList();
                         if (definedIn.Count == 0 || definedIn.Any(s => !edition.IsRevisedSource(s)))
                         {
@@ -78,7 +95,9 @@ internal static class SpellMapping
         foreach (var reference in ((data["classes"] as JsonObject)?["fromClassList"] as JsonArray ?? []).OfType<JsonObject>())
         {
             var classSource = String(reference["source"]);
-            if (String(reference["name"]) is { } className && (classSource is null || !edition.IsRevisedSource(classSource)))
+            if (String(reference["name"]) is { } className
+                && (classSource is null || !edition.IsRevisedSource(classSource))
+                && (srdClasses is null || srdClasses.Contains(ClassKey(className, classSource ?? "phb"))))
             {
                 classes.Add(className.ToLowerInvariant());
             }
