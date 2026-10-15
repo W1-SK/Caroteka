@@ -7,7 +7,7 @@
       "range": { "type": "point", "distance": { "type": "feet", "amount": 150 } },
       "components": { "v": true, "s": true, "m": "a test pinch" },
       "duration": [{ "type": "instant" }],
-      "entries": ["Test text about a burst."],
+      "entries": ["Test text about a burst.", "Unlike {@spell melf's acid arrow} or {@spell detect testing}, it scares {@creature goblin|mm|goblins}."],
       "damageInflict": ["fire"], "savingThrow": ["dexterity"]
     },
     {

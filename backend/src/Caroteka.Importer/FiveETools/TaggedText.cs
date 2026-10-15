@@ -53,7 +53,7 @@ internal static class TaggedText
         };
     }
 
-    private static IEnumerable<(string Segment, bool IsTag)> Split(string text)
+    public static IEnumerable<(string Segment, bool IsTag)> Split(string text)
     {
         var start = 0;
         var index = 0;

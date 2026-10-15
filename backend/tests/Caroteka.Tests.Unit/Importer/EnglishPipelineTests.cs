@@ -92,7 +92,6 @@ public class EnglishPipelineTests
 
         var arrow = spells["acid-arrow|phb"];
         arrow.Header.Name.ShouldBe("Acid Arrow");
-        arrow.Header.OriginalName.ShouldBe("Melf's Acid Arrow");
         arrow.Header.ContentOrigin.ShouldBe(ContentOrigin.Srd);
         arrow.Header.IsSrd.ShouldBeTrue();
         spells["detect-testing|phb"].Header.ContentOrigin.ShouldBe(ContentOrigin.Full);
@@ -110,6 +109,37 @@ public class EnglishPipelineTests
         arrow.Row.Header.OriginalName.ShouldBeNull();
         arrow.Row.Header.DataJson.ShouldNotContain("Melf");
         entries[CompendiumCategory.Book].ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Srd_rows_are_sanitised_in_every_scope(bool srdScope)
+    {
+        var (entries, report) = Build(srdScope ? ImportScope.Srd : ImportScope.Full);
+        var spells = entries[CompendiumCategory.Spell].ToDictionary(e => e.Row.Header.Key, e => e.Row.Header);
+
+        // The renamed 5e.tools name is not SRD text and must not reach a column, the document or a link.
+        spells["acid-arrow|phb"].OriginalName.ShouldBeNull();
+        spells["acid-arrow|phb"].DataJson.ShouldNotContain("Melf");
+        spells["acid-arrow|phb"].DataJson.ShouldContain("\"name\":\"Acid Arrow\"");
+
+        var fireball = spells["fireball|phb"].DataJson;
+        fireball.ShouldContain("{@spell Acid Arrow}");
+        fireball.ShouldContain("{@creature Goblin|mm|goblins}");
+        fireball.ShouldNotContain("Melf", Case.Insensitive);
+
+        // A reference to content outside the SRD cannot be renamed; it is reported for review.
+        fireball.ShouldContain("{@spell detect testing}");
+        report.NonSrdReferences.ShouldContain("spell: detect testing|PHB");
+    }
+
+    [Fact]
+    public void Non_srd_rows_keep_their_text()
+    {
+        var spells = Rows<SpellRow>(ImportScope.Full, CompendiumCategory.Spell);
+
+        spells["detect-testing|phb"].Header.DataJson.ShouldContain("\"name\":\"Detect Testing\"");
     }
 
     [Fact]

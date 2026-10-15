@@ -1,6 +1,8 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Caroteka.Domain;
 using Caroteka.Domain.Compendium;
+using Caroteka.Importer.FiveETools;
 using Caroteka.Importer.Mapping;
 using Caroteka.Importer.Reporting;
 using static Caroteka.Importer.Mapping.FiveEText;
@@ -23,6 +25,7 @@ internal static partial class CzechPairing
         IReadOnlyList<EnglishEntry> english,
         IReadOnlyList<CzechEntry> czech,
         bool translationIsSrd,
+        SrdReferences srdReferences,
         ImportReport report)
     {
         var index = new Dictionary<string, EnglishEntry>(StringComparer.Ordinal);
@@ -63,7 +66,7 @@ internal static partial class CzechPairing
 
             try
             {
-                rows.Add(Translate(match, translation, translationIsSrd && match.Row.Header.IsSrd));
+                rows.Add(Translate(match, translation, translationIsSrd && match.Row.Header.IsSrd, srdReferences, report));
             }
             catch (DomainException exception)
             {
@@ -101,9 +104,18 @@ internal static partial class CzechPairing
         ? name.ToLowerInvariant()
         : $"{CompendiumKey.Slugify(name)}|{source?.ToLowerInvariant()}";
 
-    private static ICompendiumRow Translate(EnglishEntry match, CzechEntry translation, bool isSrd)
+    private static ICompendiumRow Translate(EnglishEntry match, CzechEntry translation, bool isSrd, SrdReferences srdReferences, ImportReport report)
     {
         var english = match.Row;
+        var document = translation.Data;
+        if (isSrd)
+        {
+            // A translation may name its source record by the 5e.tools name, which is not SRD text.
+            document = (JsonObject)document.DeepClone();
+            document["originalName"] = english.Header.Name;
+            srdReferences.Apply(document, report.AddNonSrdReference);
+        }
+
         var header = english.Header with
         {
             Language = CompendiumLanguage.Czech,
@@ -111,7 +123,7 @@ internal static partial class CzechPairing
             OriginalName = english.Header.Name,
             ContentOrigin = isSrd ? ContentOrigin.Srd : ContentOrigin.Full,
             IsSrd = isSrd,
-            DataJson = DataJson.Serialize(translation.Data),
+            DataJson = DataJson.Serialize(document),
         };
         var data = translation.Data;
 

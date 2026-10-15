@@ -26,7 +26,7 @@ public class CzechPairingTests
         fireball.Classes.ShouldBe(["sorcerer", "wizard"]);
         fireball.Header.DataJson.ShouldContain("Testovací text.");
 
-        // Paired through the 5e.tools name although the English record is stored under its SRD name.
+        // Paired through the SRD name the English record is stored under.
         rows.Single(row => row.Header.Key == "acid-arrow|phb").Header.OriginalName.ShouldBe("Acid Arrow");
 
         report[CompendiumCategory.Spell].CzechUnpaired.ShouldBe(["Neznámé kouzlo (Unknown Spell|PHB)"]);
@@ -41,13 +41,18 @@ public class CzechPairingTests
     }
 
     [Fact]
-    public void Srd_translation_pairs_by_srd_name_and_stays_srd()
+    public void Srd_translation_pairs_by_5etools_name_and_is_sanitised()
     {
         var (rows, report) = Pair(ImportScope.Srd, "CzechSrd", CompendiumCategory.Spell);
 
         rows.Select(row => row.Header.Key).ShouldBe(["acid-arrow|phb", "fireball|phb"], ignoreOrder: true);
         rows.ShouldAllBe(row => row.Header.IsSrd && row.Header.ContentOrigin == ContentOrigin.Srd);
-        rows.Single(row => row.Header.Key == "acid-arrow|phb").Header.OriginalName.ShouldBe("Acid Arrow");
+
+        var arrow = rows.Single(row => row.Header.Key == "acid-arrow|phb").Header;
+        arrow.OriginalName.ShouldBe("Acid Arrow");
+        arrow.DataJson.ShouldNotContain("Melf", Case.Insensitive);
+        arrow.DataJson.ShouldContain("\"originalName\":\"Acid Arrow\"");
+        arrow.DataJson.ShouldContain("{@spell Acid Arrow|phb|šipka}");
         report[CompendiumCategory.Spell].CzechUnpaired.ShouldBe(["Detekce (Detect Testing|PHB)"]);
     }
 
@@ -89,8 +94,9 @@ public class CzechPairingTests
     private static (List<ICompendiumRow> Rows, ImportReport Report) Pair(ImportScope scope, string czechDirectory, CompendiumCategory category)
     {
         var report = new ImportReport();
-        var english = new EnglishPipeline(Data, scope, report).Build(category);
+        var pipeline = new EnglishPipeline(Data, scope, report);
+        var english = pipeline.Build(category);
         var czech = CzechData.Load(Json.FixturePath(czechDirectory), requireAll: scope == ImportScope.Full);
-        return (CzechPairing.Build(category, english, czech.Entries[category], scope == ImportScope.Srd, report), report);
+        return (CzechPairing.Build(category, english, czech.Entries[category], scope == ImportScope.Srd, pipeline.SrdReferences, report), report);
     }
 }

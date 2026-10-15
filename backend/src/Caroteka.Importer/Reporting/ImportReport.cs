@@ -15,6 +15,11 @@ internal sealed class ImportReport
 
     public List<string> Warnings { get; } = [];
 
+    // References from SRD text to content outside the SRD; they stay as written and are listed for review.
+    public SortedSet<string> NonSrdReferences { get; } = new(StringComparer.Ordinal);
+
+    public void AddNonSrdReference(string reference) => NonSrdReferences.Add(reference);
+
     public bool HasFailures => _categories.Values.Any(category => category.Failures.Count > 0);
 
     public CategoryReport this[CompendiumCategory category] => _categories[category];
@@ -83,6 +88,13 @@ internal sealed class ImportReport
         foreach (var warning in Warnings)
         {
             builder.AppendLine(CultureInfo.InvariantCulture, $"warning: {warning}");
+        }
+
+        if (NonSrdReferences.Count > 0)
+        {
+            builder.AppendLine(
+                CultureInfo.InvariantCulture,
+                $"warning: SRD text references {NonSrdReferences.Count} non-SRD records (left unchanged), e.g. {string.Join("; ", NonSrdReferences.Take(ExamplesPerReason))}");
         }
 
         return builder.ToString();

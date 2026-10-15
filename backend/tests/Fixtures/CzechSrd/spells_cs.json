@@ -1,5 +1,5 @@
 {
-  "Kyselinová střela": { "name": "Kyselinová střela", "originalName": "Acid Arrow", "source": "PHB", "school": "Zaklínání", "castingTime": "1 akce", "range": "18 sáhů", "components": "V, P, S", "duration": "Okamžitá", "entries": ["Testovací SRD text."] },
+  "Kyselinová střela": { "name": "Kyselinová střela", "originalName": "Melf's Acid Arrow", "source": "PHB", "school": "Zaklínání", "castingTime": "1 akce", "range": "18 sáhů", "components": "V, P, S", "duration": "Okamžitá", "entries": ["Testovací SRD text, viz {@spell melf's acid arrow|phb|šipka}."] },
   "Ohnivá koule": { "name": "Ohnivá koule", "originalName": "Fireball", "source": "PHB", "school": "Zaklínání", "entries": ["Testovací SRD text."] },
   "Detekce": { "name": "Detekce", "originalName": "Detect Testing", "source": "PHB", "school": "Věštění", "entries": ["Mimo SRD."] }
 }

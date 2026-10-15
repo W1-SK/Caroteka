@@ -21,8 +21,11 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
 
     private readonly CopyResolver _resolver = new(data.Pools);
     private readonly EditionPolicy _edition = new(data.Books, data.Adventures);
+    private readonly SrdReferences _srdReferences = new(data);
 
     public EditionPolicy Edition => _edition;
+
+    public SrdReferences SrdReferences => _srdReferences;
 
     public List<EnglishEntry> Build(CompendiumCategory category)
     {
@@ -70,13 +73,15 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
                     $"{CompendiumKey.Slugify(name)}|{CompendiumKey.Slugify(reference.Source)}",
                     CompendiumLanguage.English,
                     name,
-                    scope == ImportScope.Full && srdName is not null ? reference.Name : null,
+
+                    // The 5e.tools name of renamed SRD content is not SRD text; Czech pairing keeps it in memory only.
+                    OriginalName: null,
                     reference.Source,
                     FiveEText.Int(record.Data["page"]) is { } page and > 0 ? page : null,
                     isSrd ? ContentOrigin.Srd : ContentOrigin.Full,
                     isSrd,
                     OwnerUserId: null,
-                    BuildDataJson(record.Data, name));
+                    BuildDataJson(record.Data, name, isSrd));
 
                 var outcome = Map(category, kind, record.Data, header, reference.Name);
                 if (outcome.Row is null)
@@ -155,11 +160,13 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
             _ => throw new ArgumentOutOfRangeException(nameof(category), category, null),
         };
 
-    private string BuildDataJson(JsonObject record, string name)
+    // Sanitised by the record's SRD status, not by scope: an SRD row of a full import must be just as clean,
+    // because Compendium:SrdOnly serves exactly these rows on a public deployment.
+    private string BuildDataJson(JsonObject record, string name, bool isSrd)
     {
         var copy = (JsonObject)record.DeepClone();
         copy.Remove("_versions");
-        if (scope == ImportScope.Srd)
+        if (isSrd)
         {
             foreach (var property in SrdExcludedProperties)
             {
@@ -167,8 +174,10 @@ internal sealed class EnglishPipeline(FiveEToolsData data, ImportScope scope, Im
             }
 
             copy["name"] = name;
+            _srdReferences.Apply(copy, report.AddNonSrdReference);
         }
 
         return DataJson.Serialize(copy);
     }
+
 }

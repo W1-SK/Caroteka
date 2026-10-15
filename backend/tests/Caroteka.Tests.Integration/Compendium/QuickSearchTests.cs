@@ -37,6 +37,16 @@ public class QuickSearchTests(PostgresFixture database) : CompendiumApiTest(data
         hit.GetProperty("language").GetString().ShouldBe("cs");
     }
 
+    [Theory]
+    [InlineData("cs")]
+    [InlineData("en")]
+    public async Task Product_names_of_renamed_srd_content_are_not_searchable(string language)
+    {
+        (await SearchAsync($"q=melf&language={language}")).ShouldBeEmpty();
+        (await SearchAsync($"q=acid&language={language}")).ShouldHaveSingleItem().GetProperty("snippet").ValueKind
+            .ShouldBe(language == "cs" ? JsonValueKind.String : JsonValueKind.Null);
+    }
+
     [Fact]
     public async Task Search_ignores_diacritics_and_case()
     {

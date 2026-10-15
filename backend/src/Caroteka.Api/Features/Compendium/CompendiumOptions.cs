@@ -9,8 +9,9 @@ public sealed class CompendiumOptions
 
     public string DefaultLanguage { get; set; } = CompendiumLanguage.Czech;
 
-    // Locks every public read to SRD 5.1 content, so a public deployment cannot leak licensed data even if the
-    // database was filled with the full scope by mistake. On by default: only a private instance turns it off.
+    // Serves only rows flagged as SRD 5.1. The importer sanitises SRD rows in both scopes (SRD names, no
+    // non-SRD metadata), but in a full-scope database their text may still mention non-SRD content by name,
+    // so a public deployment imports --scope srd and keeps this on. Only a private instance turns it off.
     public bool SrdOnly { get; set; } = true;
 }
 

@@ -39,7 +39,7 @@ internal static class ImportRunner
             if (czech is not null)
             {
                 rows[category].AddRange(CzechPairing.Build(
-                    category, english, czech.Entries[category], translationIsSrd: options.Scope == ImportScope.Srd, report));
+                    category, english, czech.Entries[category], translationIsSrd: options.Scope == ImportScope.Srd, pipeline.SrdReferences, report));
             }
         }
 

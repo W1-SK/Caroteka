@@ -1,6 +1,6 @@
 {
   "Ohnivá koule": { "name": "Ohnivá koule", "originalName": "Fireball", "source": "PHB", "level": 3, "school": "Zaklínání", "castingTime": "1 akce", "range": "30 sáhů", "components": "V, P, S (testovací špetka)", "duration": "Okamžitá", "classes": "Čaroděj, kouzelník", "entries": ["Testovací text."] },
   "Fireball": { "name": "Ohnivá koule", "originalName": "Fireball", "source": "PHB", "level": 3, "school": "Zaklínání", "castingTime": "1 akce", "range": "30 sáhů", "components": "V, P, S (testovací špetka)", "duration": "Okamžitá", "classes": "Čaroděj, kouzelník", "entries": ["Testovací text."] },
-  "Kyselinová šipka": { "name": "Kyselinová šipka", "originalName": "Melf's Acid Arrow", "source": "PHB", "school": "Zaklínání", "castingTime": "1 akce", "range": "18 sáhů", "components": "V, P, S", "duration": "Okamžitá", "classes": "Kouzelník", "entries": ["Testovací šipka."] },
+  "Kyselinová šipka": { "name": "Kyselinová šipka", "originalName": "Acid Arrow", "source": "PHB", "school": "Zaklínání", "castingTime": "1 akce", "range": "18 sáhů", "components": "V, P, S", "duration": "Okamžitá", "classes": "Kouzelník", "entries": ["Testovací šipka."] },
   "Neznámé kouzlo": { "name": "Neznámé kouzlo", "originalName": "Unknown Spell", "source": "PHB", "school": "Věštění", "entries": ["Nic."] }
 }
