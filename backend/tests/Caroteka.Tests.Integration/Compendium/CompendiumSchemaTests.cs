@@ -1,7 +1,9 @@
+using Caroteka.Api.Features.Compendium;
 using Caroteka.Api.Infrastructure.Persistence;
 using Caroteka.Domain.Compendium;
 using Caroteka.Tests.Integration.Database;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
@@ -391,7 +393,7 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>();
         options.UseCarotekaPostgres(Database.ConnectionString);
-        return new ApplicationDbContext(options.Options);
+        return new ApplicationDbContext(options.Options, Options.Create(new CompendiumOptions { SrdOnly = false }));
     }
 
     private async Task<NpgsqlConnection> OpenAsync()

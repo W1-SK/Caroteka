@@ -1,8 +1,10 @@
 using System.Net;
+using Caroteka.Api.Infrastructure.Persistence;
 using Caroteka.Domain.Compendium;
 using Caroteka.Importer;
 using Caroteka.Tests.Integration.Database;
 using Caroteka.Tests.Integration.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Caroteka.Tests.Integration.Compendium;
@@ -34,6 +36,20 @@ public class SrdLockTests(PostgresFixture database) : CompendiumApiTest(database
 
         czechResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         nonSrdResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+}
+
+public class UnconfiguredContextTests(PostgresFixture database) : CompendiumApiTest(database)
+{
+    [Fact]
+    public async Task Context_without_compendium_options_keeps_the_srd_lock_on()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>();
+        options.UseCarotekaPostgres(Database.ConnectionString);
+        await using var db = new ApplicationDbContext(options.Options);
+
+        (await db.Spells.CountAsync(CancellationToken)).ShouldBe(2);
+        (await db.Spells.IgnoreQueryFilters().CountAsync(CancellationToken)).ShouldBe(5);
     }
 }
 

@@ -11,7 +11,8 @@ public sealed class ApplicationDbContext(
     IOptions<CompendiumOptions>? compendium = null) : DbContext(options)
 {
     // Referenced from the query filters, so EF reads it per context instance instead of baking it into the model.
-    private readonly bool _srdOnly = compendium?.Value.SrdOnly ?? false;
+    // Without options the lock stays on; tools that need every row (the importer) use IgnoreQueryFilters().
+    private readonly bool _srdOnly = compendium?.Value.SrdOnly ?? true;
 
     public DbSet<Spell> Spells => Set<Spell>();
 

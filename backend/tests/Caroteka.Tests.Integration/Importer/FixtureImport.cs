@@ -1,7 +1,9 @@
+using Caroteka.Api.Features.Compendium;
 using Caroteka.Api.Infrastructure.Persistence;
 using Caroteka.Importer;
 using Caroteka.Importer.Reporting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Caroteka.Tests.Integration.Importer;
 
@@ -22,6 +24,6 @@ internal static class FixtureImport
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>();
         options.UseCarotekaPostgres(connectionString);
-        return new ApplicationDbContext(options.Options);
+        return new ApplicationDbContext(options.Options, Options.Create(new CompendiumOptions { SrdOnly = false }));
     }
 }
