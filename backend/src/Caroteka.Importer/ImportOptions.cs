@@ -16,7 +16,11 @@ internal sealed record ImportOptions(
           --data-cs <path>        Czech data directory (full scope only)
           --cs-srd-path <path>    Czech SRD translation directory (srd scope only)
           --dry-run               parse, resolve and validate everything without touching the database
-          --connection <value>    PostgreSQL connection string (default: ConnectionStrings__Default)
+          --connection <value>    PostgreSQL connection string; avoid it when the string holds a password,
+                                  as it ends up in shell history and the process list
+
+        The connection string is read from --connection, the ConnectionStrings__Default environment variable
+        or the user secrets of the API project (dotnet user-secrets), in that order. Prefer the last two.
         """;
 
     public static ImportOptions Parse(IReadOnlyList<string> args)

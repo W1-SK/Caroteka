@@ -31,7 +31,7 @@ public static class Program
             if (string.IsNullOrWhiteSpace(connectionString))
             {
                 await Console.Error.WriteLineAsync(
-                    "No connection string: pass --connection or set ConnectionStrings__Default (or run with --dry-run).");
+                    "No connection string: set ConnectionStrings__Default or the API user secrets (or run with --dry-run).");
                 return 2;
             }
 
