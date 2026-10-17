@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Caroteka.Api.Infrastructure.OpenApi;
 using Caroteka.Domain.Compendium;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
@@ -34,12 +35,14 @@ public sealed class QuickSearchQuery
     public const int MaxLimit = 50;
 
     [Description("Search text (diacritics and case are ignored; also matches the English name).")]
+    [DocumentedAsRequired]
     public string? Q { get; set; }
 
     [Description("Maximum number of results (1-50, default 10).")]
     public int? Limit { get; set; }
 
     [Description("Content language: cs or en. Defaults to the server setting.")]
+    [DocumentedValues(CompendiumLanguage.Czech, CompendiumLanguage.English)]
     public string? Language { get; set; }
 }
 

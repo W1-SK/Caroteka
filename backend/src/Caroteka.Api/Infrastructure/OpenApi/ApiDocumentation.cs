@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -64,7 +66,8 @@ public static class ApiDocumentation
     }
 
     // Query binding is case-insensitive, but the document should show the camelCase names clients send;
-    // computed [BindNever] members of query objects are not parameters at all.
+    // computed [BindNever] members of query objects are not parameters at all. Required and allowed values
+    // are enforced by the validators (422); the attributes only carry them into the contract.
     private static Task DescribeQueryParameters(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         if (operation.Parameters is null)
@@ -72,26 +75,36 @@ public static class ApiDocumentation
             return Task.CompletedTask;
         }
 
-        var unbindable = context.Description.ParameterDescriptions
-            .Where(parameter => parameter.ModelMetadata is { IsBindingAllowed: false })
-            .Select(parameter => parameter.Name)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var descriptions = context.Description.ParameterDescriptions
+            .GroupBy(parameter => parameter.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
         foreach (var parameter in operation.Parameters.ToList())
         {
-            if (parameter.In != ParameterLocation.Query)
+            if (parameter.In != ParameterLocation.Query || parameter is not OpenApiParameter concrete || concrete.Name is null)
             {
                 continue;
             }
 
-            if (parameter.Name is { } name && unbindable.Contains(name))
+            var metadata = descriptions.GetValueOrDefault(concrete.Name)?.ModelMetadata;
+            if (metadata is { IsBindingAllowed: false })
             {
                 operation.Parameters.Remove(parameter);
+                continue;
             }
-            else if (parameter is OpenApiParameter concrete && concrete.Name is not null)
+
+            var property = metadata?.PropertyName is { } propertyName ? metadata.ContainerType?.GetProperty(propertyName) : null;
+            if (property?.GetCustomAttribute<DocumentedAsRequiredAttribute>() is not null)
             {
-                concrete.Name = JsonNamingPolicy.CamelCase.ConvertName(concrete.Name);
+                concrete.Required = true;
             }
+
+            if (property?.GetCustomAttribute<DocumentedValuesAttribute>() is { } values && concrete.Schema is OpenApiSchema schema)
+            {
+                schema.Enum = [.. values.Values.Select(value => (JsonNode)JsonValue.Create(value))];
+            }
+
+            concrete.Name = JsonNamingPolicy.CamelCase.ConvertName(concrete.Name);
         }
 
         return Task.CompletedTask;

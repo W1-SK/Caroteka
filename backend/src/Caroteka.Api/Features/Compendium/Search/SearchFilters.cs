@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Caroteka.Api.Infrastructure.OpenApi;
 using Caroteka.Domain.Compendium;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
@@ -46,6 +47,7 @@ public sealed record CompendiumFilterLabelsDto
 public sealed class SearchFiltersQuery
 {
     [Description("Language of the labels: cs or en. Defaults to the server setting.")]
+    [DocumentedValues(CompendiumLanguage.Czech, CompendiumLanguage.English)]
     public string? Language { get; set; }
 }
 

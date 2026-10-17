@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Caroteka.Api.Infrastructure.Paging;
+using Caroteka.Api.Infrastructure.OpenApi;
 using Caroteka.Domain.Compendium;
 using FluentValidation;
 
@@ -17,6 +18,7 @@ public abstract class CompendiumQuery : PageQuery
     public string? Source { get; set; }
 
     [Description("Content language: cs or en. Defaults to the server setting. Records without a translation are returned in English.")]
+    [DocumentedValues(CompendiumLanguage.Czech, CompendiumLanguage.English)]
     public string? Language { get; set; }
 }
 
