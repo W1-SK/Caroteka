@@ -48,7 +48,7 @@ internal abstract class CompendiumEntryConfiguration<TEntry> : IEntityTypeConfig
         // PostgreSQL re-serializes jsonb (key order, whitespace), so a re-import compares documents, not text;
         // otherwise every unchanged record would be reported and written as updated.
         builder.Property(e => e.DataJson).HasColumnOrder(10).HasColumnType("jsonb")
-            .Metadata.SetValueComparer(JsonDocumentComparer.Instance);
+            .Metadata.SetValueComparer(JsonTextComparer.Instance);
 
         builder.HasIndex(e => new { e.Key, e.Language }).IsUnique();
 

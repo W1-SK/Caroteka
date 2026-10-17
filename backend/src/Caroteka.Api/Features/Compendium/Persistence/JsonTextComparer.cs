@@ -3,11 +3,11 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Caroteka.Api.Features.Compendium.Persistence;
 
-internal sealed class JsonDocumentComparer : ValueComparer<string>
+internal sealed class JsonTextComparer : ValueComparer<string>
 {
-    public static readonly JsonDocumentComparer Instance = new();
+    public static readonly JsonTextComparer Instance = new();
 
-    private JsonDocumentComparer()
+    private JsonTextComparer()
         : base((left, right) => AreEqual(left, right), value => 0, value => value)
     {
     }
