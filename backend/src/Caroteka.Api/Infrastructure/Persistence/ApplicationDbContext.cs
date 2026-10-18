@@ -1,6 +1,7 @@
 using Caroteka.Api.Features.Compendium;
 using Caroteka.Api.Features.Compendium.Search;
 using Caroteka.Domain.Compendium;
+using Caroteka.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -35,6 +36,12 @@ public sealed class ApplicationDbContext(
     public DbSet<Adventure> Adventures => Set<Adventure>();
 
     public DbSet<CompendiumSearchEntry> CompendiumSearch => Set<CompendiumSearchEntry>();
+
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<UserRole> UserRoles => Set<UserRole>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

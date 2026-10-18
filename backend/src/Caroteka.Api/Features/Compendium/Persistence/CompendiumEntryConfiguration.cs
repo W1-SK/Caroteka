@@ -1,4 +1,5 @@
 using Caroteka.Domain.Compendium;
+using Caroteka.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -42,8 +43,11 @@ internal abstract class CompendiumEntryConfiguration<TEntry> : IEntityTypeConfig
         builder.Property(e => e.IsSrd).HasColumnOrder(7);
         builder.Property(e => e.ContentOrigin).HasColumnOrder(8).HasConversion<string>().HasMaxLength(20);
 
-        // TODO: add FK to users table in A5
         builder.Property(e => e.OwnerUserId).HasColumnOrder(9);
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(e => e.OwnerUserId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // PostgreSQL re-serializes jsonb (key order, whitespace), so a re-import compares documents, not text;
         // otherwise every unchanged record would be reported and written as updated.

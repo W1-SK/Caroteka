@@ -65,6 +65,8 @@ public class ImporterTests(PostgresFixture database) : DatabaseTest(database)
     {
         var owner = Guid.NewGuid();
         await ExecuteAsync($"""
+            INSERT INTO users (id, email, normalized_email, user_name, normalized_user_name, password_hash, created_at)
+            VALUES ('{owner:D}', 'hb-{owner:N}@caroteka.test', 'hb-{owner:N}@caroteka.test', 'hb_{owner.ToString("N")[..12]}', 'hb_{owner.ToString("N")[..12]}', 'hash', now());
             INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
                 level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
                 classes, damage_types, saving_throws)

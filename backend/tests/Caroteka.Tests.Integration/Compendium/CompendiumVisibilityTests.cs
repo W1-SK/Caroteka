@@ -75,6 +75,8 @@ public class HomebrewVisibilityTests(PostgresFixture database) : CompendiumApiTe
         {
             await connection.OpenAsync(CancellationToken);
             await using var command = new NpgsqlCommand($"""
+                INSERT INTO users (id, email, normalized_email, user_name, normalized_user_name, password_hash, created_at)
+                VALUES ('{owner}', 'hb-{owner:N}@caroteka.test', 'hb-{owner:N}@caroteka.test', 'hb_{owner.ToString("N")[..12]}', 'hb_{owner.ToString("N")[..12]}', 'hash', now());
                 INSERT INTO conditions (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
                     condition_type, condition_type_token)
                 VALUES ('{id}', 'cursed|hb:{owner}', 'en', 'Cursed', 'HB', false, 'Homebrew', '{owner}', '{"{}"}', 'Condition', 'condition');

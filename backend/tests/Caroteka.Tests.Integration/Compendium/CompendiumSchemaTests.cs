@@ -132,6 +132,11 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
     {
         await using var connection = await OpenAsync();
         Guid? owner = hasOwner ? Guid.NewGuid() : null;
+        if (owner is { } ownerId)
+        {
+            await InsertUserAsync(connection, ownerId);
+        }
+
         var key = owner is null ? "fireball|phb" : $"fireball|hb:{owner:D}";
 
         var exception = await Should.ThrowAsync<PostgresException>(() => InsertSpellAsync(
@@ -161,6 +166,7 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
     {
         await using var connection = await OpenAsync();
         var owner = Guid.NewGuid();
+        await InsertUserAsync(connection, owner);
         var key = $"fireball|hb:{(ownKey ? owner : Guid.NewGuid()):D}";
 
         var insert = () => InsertSpellAsync(
@@ -461,6 +467,25 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         command.Parameters.AddWithValue("origin", origin);
         command.Parameters.AddWithValue("owner", (object?)ownerUserId ?? DBNull.Value);
         command.Parameters.AddWithValue("classes", classes ?? []);
+
+        await command.ExecuteNonQueryAsync(_cancellationToken);
+    }
+
+    private async Task InsertUserAsync(NpgsqlConnection connection, Guid id)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO users (id, email, normalized_email, user_name, normalized_user_name, password_hash, created_at)
+            VALUES (@id, @email, @normEmail, @name, @normName, 'hash', now())
+            """,
+            connection);
+
+        var tag = id.ToString("N")[..12];
+        command.Parameters.AddWithValue("id", id);
+        command.Parameters.AddWithValue("email", $"{tag}@caroteka.test");
+        command.Parameters.AddWithValue("normEmail", $"{tag}@caroteka.test");
+        command.Parameters.AddWithValue("name", $"u_{tag}");
+        command.Parameters.AddWithValue("normName", $"u_{tag}");
 
         await command.ExecuteNonQueryAsync(_cancellationToken);
     }
