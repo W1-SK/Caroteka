@@ -55,12 +55,15 @@ public static class ApiDocumentation
                 return next(context);
             }));
 
-        app.MapOpenApi("/openapi/{documentName}.json");
-        app.MapOpenApi("/openapi/{documentName}.yaml");
+        app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
+        app.MapOpenApi("/openapi/{documentName}.yaml").AllowAnonymous();
         app.MapScalarApiReference("/scalar", options => options
             .WithTitle("Čarotéka API")
-            .WithOpenApiRoutePattern("/openapi/{documentName}.json"));
-        app.MapGet("/docs", () => Results.Redirect($"/scalar/{DocumentName}")).ExcludeFromDescription();
+            .WithOpenApiRoutePattern("/openapi/{documentName}.json"))
+            .AllowAnonymous();
+        app.MapGet("/docs", () => Results.Redirect($"/scalar/{DocumentName}"))
+            .AllowAnonymous()
+            .ExcludeFromDescription();
 
         return app;
     }

@@ -15,6 +15,7 @@ builder.Services.AddPersistence();
 builder.Services.AddTrustedProxies();
 builder.Services.AddClientRateLimiting();
 builder.Services.AddFrontendCors();
+builder.Services.AddJwtAuthentication();
 builder.Services.AddHealthEndpoints();
 builder.Services.AddApiProblemDetails();
 builder.Services.AddApiDocumentation();
@@ -38,6 +39,8 @@ app.UseApiDocumentation();
 app.UseRouting();
 app.UseCors(CorsSetup.FrontendPolicy);
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseOutputCache();
 
 app.MapHealthEndpoints();

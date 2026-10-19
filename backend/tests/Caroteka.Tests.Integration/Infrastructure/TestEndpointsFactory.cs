@@ -2,6 +2,7 @@ using Caroteka.Api.Infrastructure.Errors;
 using Caroteka.Api.Infrastructure.Paging;
 using Caroteka.Domain;
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
@@ -46,25 +47,39 @@ public sealed class TestEndpointsController : ControllerBase
 {
     public const string SecretDetail = "Npgsql password=hunter2 leaked";
 
+    [HttpGet("protected")]
+    public IActionResult Protected() => Ok(new { User = User.Identity?.Name });
+
+    [HttpGet("admin-only")]
+    [Authorize(Roles = "Admin")]
+    public IActionResult AdminOnly() => Ok(new { ok = true });
+
+    [AllowAnonymous]
     [HttpGet("domain-error")]
     public IActionResult DomainError() => throw new DomainException("Character level cannot exceed 20.");
 
+    [AllowAnonymous]
     [HttpGet("not-found")]
     public IActionResult Missing() => throw NotFoundException.For("Character");
 
+    [AllowAnonymous]
     [HttpGet("forbidden")]
     public IActionResult Forbidden() => throw new ForbiddenException("Only the campaign's DM can do this.");
 
+    [AllowAnonymous]
     [HttpGet("crash")]
     public IActionResult Crash() => throw new InvalidOperationException(SecretDetail);
 
+    [AllowAnonymous]
     [HttpPost("validated")]
     public IActionResult Validated(TestRequest request) => Ok(request);
 
+    [AllowAnonymous]
     [HttpGet("paged")]
     public PagedResult<int> Paged([FromQuery] PageQuery query) =>
         PagedResult.Create(Enumerable.Range(query.Skip, query.ResolvedPageSize).ToList(), query, 1000);
 
+    [AllowAnonymous]
     [HttpGet("search")]
     public PagedResult<int> Search([FromQuery] TestSearchQuery query) =>
         PagedResult.Create(Enumerable.Range(query.Skip, query.ResolvedPageSize).ToList(), query, 1000);

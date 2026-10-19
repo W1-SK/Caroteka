@@ -1,4 +1,5 @@
 using Caroteka.Api.Features.Compendium;
+using Caroteka.Api.Features.Identity;
 using Microsoft.Extensions.Options;
 
 namespace Caroteka.Api.Infrastructure.Configuration;
@@ -13,6 +14,7 @@ public static class ConfigurationServiceCollectionExtensions
         services.AddValidated<ProxyOptions, ProxyOptionsValidator>(ProxyOptions.SectionName);
         services.AddValidated<RateLimitingOptions, RateLimitingOptionsValidator>(RateLimitingOptions.SectionName);
         services.AddValidated<CompendiumOptions, CompendiumOptionsValidator>(CompendiumOptions.SectionName);
+        services.AddValidated<AuthOptions, AuthOptionsValidator>(AuthOptions.SectionName);
 
         return services;
     }

@@ -12,6 +12,8 @@ public class ExceptionProblemMappingTests
     {
         { new ValidationException([new ValidationFailure("Name", "Required")]), 422, false },
         { new DomainException("Rule broken."), 422, true },
+        { new UnauthorizedException("Invalid credentials."), 401, true },
+        { new ConflictException("Email already taken."), 409, true },
         { new NotFoundException("Character was not found."), 404, true },
         { new ForbiddenException("Not your campaign."), 403, true },
         { new BadHttpRequestException("Body too large.", StatusCodes.Status413PayloadTooLarge), 413, false },
