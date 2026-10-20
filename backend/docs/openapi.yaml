@@ -11,6 +11,111 @@ servers:
         default: api.caroteka.cz
         description: Host name of the API server.
 paths:
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register a new Player account
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Authenticate with email and password
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /auth/me:
+    get:
+      tags:
+        - Auth
+      summary: Get the authenticated user profile and roles
+      operationId: getAuthMe
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /spells:
     get:
       tags:
@@ -1160,6 +1265,35 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    AuthResponse:
+      required:
+        - accessToken
+        - accessTokenExpiresAt
+        - userId
+        - userName
+        - email
+        - roles
+      type: object
+      properties:
+        accessToken:
+          type: string
+        accessTokenExpiresAt:
+          type: string
+          format: date-time
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        email:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        roles:
+          type: array
+          items:
+            type: string
     BackgroundDto:
       required:
         - id
@@ -1502,6 +1636,16 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    LoginRequest:
+      required:
+        - email
+        - password
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
     MonsterDto:
       required:
         - size
@@ -1969,6 +2113,25 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    RegisterRequest:
+      required:
+        - email
+        - userName
+        - password
+        - passwordConfirmation
+      type: object
+      properties:
+        email:
+          type: string
+        userName:
+          type: string
+        password:
+          type: string
+        passwordConfirmation:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
     SortOrder:
       type: integer
     SpellDto:
@@ -2039,6 +2202,28 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    UserProfileDto:
+      required:
+        - id
+        - userName
+        - email
+        - roles
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        email:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        roles:
+          type: array
+          items:
+            type: string
   securitySchemes:
     bearerAuth:
       type: http
@@ -2046,6 +2231,7 @@ components:
       scheme: bearer
       bearerFormat: JWT
 tags:
+  - name: Auth
   - name: Spells
   - name: Search
   - name: Races

@@ -1,0 +1,107 @@
+using Caroteka.Api.Infrastructure.Errors;
+using Caroteka.Api.Infrastructure.Persistence;
+using Caroteka.Domain.Identity;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace Caroteka.Api.Features.Identity;
+
+public sealed record LoginRequest(string Email, string Password);
+
+public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
+{
+    public LoginRequestValidator()
+    {
+        RuleFor(request => request.Email)
+            .NotEmpty()
+            .EmailAddress()
+            .MaximumLength(User.EmailMaxLength);
+
+        RuleFor(request => request.Password)
+            .NotEmpty()
+            .MaximumLength(128);
+    }
+}
+
+public sealed partial class Login(
+    ApplicationDbContext db,
+    PasswordHasher passwordHasher,
+    JwtTokenService jwtTokenService,
+    IOptions<AuthOptions> authOptions,
+    TimeProvider timeProvider,
+    ILogger<Login> logger)
+{
+    private const string InvalidCredentialsMessage = "Invalid email or password.";
+
+    public async Task<AuthResult> HandleAsync(LoginRequest request, string? remoteIp, CancellationToken cancellationToken)
+    {
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var user = await db.Users
+            .Include(candidate => candidate.Roles)
+            .SingleOrDefaultAsync(candidate => candidate.NormalizedEmail == normalizedEmail, cancellationToken);
+
+        var now = timeProvider.GetUtcNow();
+        var clientIp = remoteIp ?? "unknown";
+
+        if (user is null)
+        {
+            passwordHasher.VerifyDummy(request.Password);
+            LogFailedLogin(logger, null, "UnknownEmail", clientIp);
+            throw new UnauthorizedException(InvalidCredentialsMessage);
+        }
+
+        if (user.IsLockedOut(now))
+        {
+            passwordHasher.VerifyDummy(request.Password);
+            LogFailedLogin(logger, user.Id, "LockedOut", clientIp);
+            throw new UnauthorizedException(InvalidCredentialsMessage);
+        }
+
+        if (!passwordHasher.Verify(request.Password, user.PasswordHash))
+        {
+            user.RegisterFailedLogin(now);
+            await db.SaveChangesAsync(cancellationToken);
+            LogFailedLogin(logger, user.Id, user.IsLockedOut(now) ? "LockedOutTriggered" : "BadPassword", clientIp);
+            throw new UnauthorizedException(InvalidCredentialsMessage);
+        }
+
+        if (passwordHasher.NeedsRehash(user.PasswordHash))
+        {
+            user.ChangePassword(passwordHasher.Hash(request.Password));
+        }
+
+        user.ResetLockout();
+
+        var rawRefreshToken = RefreshTokenCodec.Generate();
+        var refreshExpiresAt = now.AddDays(authOptions.Value.RefreshTokenDays);
+        var refreshToken = RefreshToken.Issue(
+            user.Id,
+            RefreshTokenCodec.Hash(rawRefreshToken),
+            Guid.CreateVersion7(),
+            now,
+            refreshExpiresAt);
+
+        db.RefreshTokens.Add(refreshToken);
+        await db.SaveChangesAsync(cancellationToken);
+
+        var roles = user.Roles.Select(assignment => assignment.Role.ToString()).Order(StringComparer.Ordinal).ToList();
+        var (accessToken, accessExpiresAt) = jwtTokenService.CreateAccessToken(user, roles);
+
+        var response = new AuthResponse
+        {
+            AccessToken = accessToken,
+            AccessTokenExpiresAt = accessExpiresAt,
+            UserId = user.Id,
+            UserName = user.UserName,
+            Email = user.Email,
+            AvatarUrl = user.AvatarUrl,
+            Roles = roles,
+        };
+
+        return new AuthResult(response, rawRefreshToken, refreshExpiresAt);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed login for user {UserId} ({Reason}) from {RemoteIp}")]
+    private static partial void LogFailedLogin(ILogger logger, Guid? userId, string reason, string remoteIp);
+}

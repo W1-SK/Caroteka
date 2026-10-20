@@ -1,4 +1,5 @@
 using Caroteka.Api.Features.Compendium;
+using Caroteka.Api.Features.Identity;
 using Caroteka.Api.Infrastructure.Configuration;
 using Caroteka.Api.Infrastructure.Correlation;
 using Caroteka.Api.Infrastructure.Errors;
@@ -20,6 +21,7 @@ builder.Services.AddHealthEndpoints();
 builder.Services.AddApiProblemDetails();
 builder.Services.AddApiDocumentation();
 builder.Services.AddCompendium();
+builder.Services.AddIdentityModule();
 builder.Services.AddApiControllers();
 
 var app = builder.Build();
