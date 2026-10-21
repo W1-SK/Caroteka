@@ -10,10 +10,13 @@ public static class IdentityServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<PasswordHasher>();
         services.AddSingleton<JwtTokenService>();
+        services.AddSingleton<RefreshCookieOriginCheck>();
         services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 
         services.AddScoped<Register>();
         services.AddScoped<Login>();
+        services.AddScoped<Refresh>();
+        services.AddScoped<Logout>();
         services.AddScoped<GetCurrentUserProfile>();
 
         return services;

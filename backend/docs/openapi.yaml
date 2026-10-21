@@ -97,6 +97,110 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Rotate the refresh token and issue a new access token
+      operationId: refresh
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - enum:
+                    - null
+                  nullable: true
+                - $ref: '#/components/schemas/RefreshRequest'
+          text/json:
+            schema:
+              oneOf:
+                - enum:
+                    - null
+                  nullable: true
+                - $ref: '#/components/schemas/RefreshRequest'
+          application/*+json:
+            schema:
+              oneOf:
+                - enum:
+                    - null
+                  nullable: true
+                - $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Revoke the caller's refresh token and clear the refresh cookie
+      operationId: logout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - enum:
+                    - null
+                  nullable: true
+                - $ref: '#/components/schemas/LogoutRequest'
+          text/json:
+            schema:
+              oneOf:
+                - enum:
+                    - null
+                  nullable: true
+                - $ref: '#/components/schemas/LogoutRequest'
+          application/*+json:
+            schema:
+              oneOf:
+                - enum:
+                    - null
+                  nullable: true
+                - $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          description: No Content
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /auth/me:
     get:
       tags:
@@ -1646,6 +1750,12 @@ components:
           type: string
         password:
           type: string
+    LogoutRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          nullable: true
     MonsterDto:
       required:
         - size
@@ -2113,6 +2223,12 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          nullable: true
     RegisterRequest:
       required:
         - email
