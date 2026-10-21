@@ -60,7 +60,8 @@ public sealed partial class Login(
 
         if (!passwordHasher.Verify(request.Password, user.PasswordHash))
         {
-            user.RegisterFailedLogin(now);
+            var settings = authOptions.Value;
+            user.RegisterFailedLogin(now, settings.LockoutMaxAttempts, TimeSpan.FromMinutes(settings.LockoutMinutes));
             await db.SaveChangesAsync(cancellationToken);
             LogFailedLogin(logger, user.Id, user.IsLockedOut(now) ? "LockedOutTriggered" : "BadPassword", clientIp);
             throw new UnauthorizedException(InvalidCredentialsMessage);

@@ -83,7 +83,7 @@ public sealed partial class User
 
     public bool IsLockedOut(DateTimeOffset now) => LockoutEnd is { } until && until > now;
 
-    public void RegisterFailedLogin(DateTimeOffset now)
+    public void RegisterFailedLogin(DateTimeOffset now, int maxAttempts = MaxFailedLoginAttempts, TimeSpan? lockoutDuration = null)
     {
         if (LockoutEnd is not null && LockoutEnd <= now)
         {
@@ -92,9 +92,9 @@ public sealed partial class User
         }
 
         FailedLoginCount++;
-        if (FailedLoginCount >= MaxFailedLoginAttempts)
+        if (FailedLoginCount >= maxAttempts)
         {
-            LockoutEnd = now + LockoutDuration;
+            LockoutEnd = now + (lockoutDuration ?? LockoutDuration);
         }
     }
 

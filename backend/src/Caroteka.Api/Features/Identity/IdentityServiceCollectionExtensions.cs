@@ -19,6 +19,9 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<Logout>();
         services.AddScoped<GetCurrentUserProfile>();
 
+        services.AddSingleton<RefreshTokenCleanupService>();
+        services.AddHostedService(provider => provider.GetRequiredService<RefreshTokenCleanupService>());
+
         return services;
     }
 }
