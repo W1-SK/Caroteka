@@ -21,6 +21,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<UpdateProfile>();
         services.AddScoped<ChangePassword>();
         services.AddScoped<ChangeEmail>();
+        services.AddScoped<AdminUsers>();
 
         services.AddSingleton<RefreshTokenCleanupService>();
         services.AddHostedService(provider => provider.GetRequiredService<RefreshTokenCleanupService>());

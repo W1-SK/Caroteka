@@ -11,6 +11,166 @@ servers:
         default: api.caroteka.cz
         description: Host name of the API server.
 paths:
+  /admin/users:
+    get:
+      tags:
+        - Admin
+      summary: List registered users with search and paging
+      operationId: listAdminUsers
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfAdminUserDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/admin/users/{id}/roles/{role}':
+    put:
+      tags:
+        - Admin
+      summary: Grant a role to a user
+      operationId: grantUserRole
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: role
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    delete:
+      tags:
+        - Admin
+      summary: Revoke a role from a user
+      operationId: revokeUserRole
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: role
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /auth/register:
     post:
       tags:
@@ -1451,6 +1611,36 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
 components:
   schemas:
+    AdminUserDto:
+      required:
+        - id
+        - userName
+        - email
+        - roles
+        - isLockedOut
+        - createdAt
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        email:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        isLockedOut:
+          type: boolean
+        lockoutEnd:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
     AdventureDto:
       required:
         - code
@@ -2008,6 +2198,34 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    PagedResultOfAdminUserDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUserDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
     PagedResultOfAdventureDto:
       required:
         - items
@@ -2511,6 +2729,7 @@ components:
       scheme: bearer
       bearerFormat: JWT
 tags:
+  - name: Admin
   - name: Auth
   - name: Users
   - name: Spells

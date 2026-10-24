@@ -9,6 +9,11 @@ using Caroteka.Api.Infrastructure.Persistence;
 using Caroteka.Api.Infrastructure.Security;
 using Caroteka.Api.Infrastructure.Validation;
 
+if (CliAdminBootstrap.IsAdminCommand(args))
+{
+    return await CliAdminBootstrap.RunAsync(args);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddValidatedOptions();
@@ -49,5 +54,6 @@ app.MapHealthEndpoints();
 app.MapControllers();
 
 app.Run();
+return 0;
 
 public partial class Program;

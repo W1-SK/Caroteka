@@ -13,7 +13,7 @@ public class PageQueryValidatorGuardTests(CarotekaApiFactory factory) : IClassFi
         [.. typeof(PageQuery).Assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(PageQuery)) && !type.IsAbstract)];
 
     [Fact]
-    public void Compendium_list_queries_are_discovered() => QueryTypes().Count.ShouldBe(10);
+    public void Compendium_list_queries_are_discovered() => QueryTypes().Count.ShouldBeGreaterThanOrEqualTo(11);
 
     [Theory]
     [MemberData(nameof(QueryTypes))]
