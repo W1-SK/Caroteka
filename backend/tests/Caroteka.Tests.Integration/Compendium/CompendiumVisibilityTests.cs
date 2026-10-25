@@ -1,4 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Caroteka.Api.Infrastructure.Persistence;
 using Caroteka.Domain.Compendium;
 using Caroteka.Importer;
@@ -87,5 +90,47 @@ public class HomebrewVisibilityTests(PostgresFixture database) : CompendiumApiTe
         (await GetNamesAsync("/api/v1/conditions?language=en")).ShouldNotContain("Cursed");
         using var response = await Client.GetAsync($"/api/v1/conditions/{id}", CancellationToken);
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Owner_sees_own_homebrew_while_other_users_do_not()
+    {
+        var (ownerId, ownerToken) = await RegisterAsync("owner@caroteka.test", "HbOwner");
+        var (_, otherToken) = await RegisterAsync("other@caroteka.test", "OtherUser");
+        var id = Guid.NewGuid();
+
+        await using (var connection = new NpgsqlConnection(Database.ConnectionString))
+        {
+            await connection.OpenAsync(CancellationToken);
+            await using var command = new NpgsqlCommand($"""
+                INSERT INTO conditions (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
+                    condition_type, condition_type_token)
+                VALUES ('{id}', 'cursed|hb:{ownerId:D}', 'en', 'Cursed', 'HB', false, 'Homebrew', '{ownerId:D}', '{"{}"}', 'Condition', 'condition');
+                """, connection);
+            await command.ExecuteNonQueryAsync(CancellationToken);
+        }
+
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerToken);
+        (await GetNamesAsync("/api/v1/conditions?language=en")).ShouldContain("Cursed");
+        (await Client.GetAsync($"/api/v1/conditions/{id}", CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", otherToken);
+        (await GetNamesAsync("/api/v1/conditions?language=en")).ShouldNotContain("Cursed");
+        (await Client.GetAsync($"/api/v1/conditions/{id}", CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    private async Task<(Guid UserId, string AccessToken)> RegisterAsync(string email, string userName)
+    {
+        using var response = await Client.PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            email,
+            userName,
+            password = "CorrectHorseBattery99!",
+            passwordConfirmation = "CorrectHorseBattery99!",
+        }, CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(CancellationToken));
+        return (doc.RootElement.GetProperty("userId").GetGuid(), doc.RootElement.GetProperty("accessToken").GetString()!);
     }
 }

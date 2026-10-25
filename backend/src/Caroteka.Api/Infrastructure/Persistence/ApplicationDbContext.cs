@@ -1,5 +1,6 @@
 using Caroteka.Api.Features.Compendium;
 using Caroteka.Api.Features.Compendium.Search;
+using Caroteka.Api.Infrastructure.Security;
 using Caroteka.Domain.Compendium;
 using Caroteka.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -9,11 +10,13 @@ namespace Caroteka.Api.Infrastructure.Persistence;
 
 public sealed class ApplicationDbContext(
     DbContextOptions<ApplicationDbContext> options,
-    IOptions<CompendiumOptions>? compendium = null) : DbContext(options)
+    IOptions<CompendiumOptions>? compendium = null,
+    ICurrentUser? currentUser = null) : DbContext(options)
 {
-    // Referenced from the query filters, so EF reads it per context instance instead of baking it into the model.
+    // Referenced from the query filters, so EF reads them per context instance instead of baking them into the model.
     // Without options the lock stays on; tools that need every row (the importer) use IgnoreQueryFilters().
     private readonly bool _srdOnly = compendium?.Value.SrdOnly ?? true;
+    private readonly Guid? _currentUserId = currentUser?.UserId;
 
     public DbSet<Spell> Spells => Set<Spell>();
 
@@ -73,7 +76,9 @@ public sealed class ApplicationDbContext(
         // The view has no base class in common with the tables, so it repeats the same two filters.
         var search = modelBuilder.Entity<CompendiumSearchEntry>();
         search.HasQueryFilter(CompendiumQueryFilters.SrdOnly, entry => !_srdOnly || entry.IsSrd);
-        search.HasQueryFilter(CompendiumQueryFilters.Visibility, entry => entry.OwnerUserId == null);
+        search.HasQueryFilter(
+            CompendiumQueryFilters.Visibility,
+            entry => entry.OwnerUserId == null || (_currentUserId != null && entry.OwnerUserId == _currentUserId));
     }
 
     private void ApplyCompendiumFilters<TEntry>(ModelBuilder modelBuilder)
@@ -82,7 +87,9 @@ public sealed class ApplicationDbContext(
         var entity = modelBuilder.Entity<TEntry>();
         entity.HasQueryFilter(CompendiumQueryFilters.SrdOnly, entry => !_srdOnly || entry.IsSrd);
 
-        // TODO: let owners (and campaign members) see their homebrew once users exist (A5/B1)
-        entity.HasQueryFilter(CompendiumQueryFilters.Visibility, entry => entry.OwnerUserId == null);
+        // TODO: let campaign members see shared homebrew in B1
+        entity.HasQueryFilter(
+            CompendiumQueryFilters.Visibility,
+            entry => entry.OwnerUserId == null || (_currentUserId != null && entry.OwnerUserId == _currentUserId));
     }
 }

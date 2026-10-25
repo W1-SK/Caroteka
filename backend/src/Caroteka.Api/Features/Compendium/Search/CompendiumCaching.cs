@@ -12,9 +12,8 @@ public static class CompendiumCaching
     public static IServiceCollection AddCompendiumCaching(this IServiceCollection services) =>
         services.AddOutputCache(options => options.AddPolicy(FiltersPolicy, new AnonymousOnlyPolicy()));
 
-    // Caches anonymous responses per language. A request with credentials neither reads nor writes the cache,
-    // so a future personalised response (own homebrew) can never be served to someone else.
-    // TODO: revisit once homebrew becomes visible to its owner (A5/B1); anonymous output must stay owner-free.
+    // Caches anonymous responses per language. Authenticated requests bypass lookup and storage
+    // so owner-visible homebrew can never be served to another user or leak into the anonymous cache.
     private sealed class AnonymousOnlyPolicy : IOutputCachePolicy
     {
         public ValueTask CacheRequestAsync(OutputCacheContext context, CancellationToken cancellation)

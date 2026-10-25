@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Caroteka.Tests.Integration.Database;
 using Caroteka.Tests.Integration.Infrastructure;
@@ -58,5 +61,66 @@ public class HomebrewSearchVisibilityTests(PostgresFixture database) : Compendiu
         var filters = await GetJsonAsync("/api/v1/search/filters?language=en");
         filters.GetProperty("sources").EnumerateArray().Select(source => source.GetString()).ShouldNotContain("HB");
         filters.GetProperty("schoolsOfMagic").EnumerateArray().Select(school => school.GetString()).ShouldNotContain("necromancy");
+    }
+
+    [Fact]
+    public async Task Owner_sees_own_homebrew_in_search_and_filters_without_polluting_anonymous_cache()
+    {
+        using var registerOwner = await Client.PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            email = "searchowner@caroteka.test",
+            userName = "SearchOwner",
+            password = "CorrectHorseBattery99!",
+            passwordConfirmation = "CorrectHorseBattery99!",
+        }, CancellationToken);
+        registerOwner.StatusCode.ShouldBe(HttpStatusCode.Created);
+        using var ownerDoc = JsonDocument.Parse(await registerOwner.Content.ReadAsStreamAsync(CancellationToken));
+        var owner = ownerDoc.RootElement.GetProperty("userId").GetGuid();
+        var ownerJwt = ownerDoc.RootElement.GetProperty("accessToken").GetString()!;
+
+        using var registerOther = await Client.PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            email = "searchother@caroteka.test",
+            userName = "SearchOther",
+            password = "CorrectHorseBattery99!",
+            passwordConfirmation = "CorrectHorseBattery99!",
+        }, CancellationToken);
+        registerOther.StatusCode.ShouldBe(HttpStatusCode.Created);
+        using var otherDoc = JsonDocument.Parse(await registerOther.Content.ReadAsStreamAsync(CancellationToken));
+        var otherJwt = otherDoc.RootElement.GetProperty("accessToken").GetString()!;
+
+        await using (var connection = new NpgsqlConnection(Database.ConnectionString))
+        {
+            await connection.OpenAsync(CancellationToken);
+            await using var command = new NpgsqlCommand($"""
+                INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
+                    level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
+                    classes, damage_types, saving_throws)
+                VALUES (gen_random_uuid(), 'homebrew-blast|hb:{owner:D}', 'en', 'Homebrew Blast', 'HB', false, 'Homebrew', '{owner:D}', '{"{}"}',
+                    3, 'Necromancy', 'necromancy', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}');
+                """, connection);
+            await command.ExecuteNonQueryAsync(CancellationToken);
+        }
+
+        // Warm anonymous cache first.
+        var anonFilters = await GetJsonAsync("/api/v1/search/filters?language=en");
+        anonFilters.GetProperty("sources").EnumerateArray().Select(source => source.GetString()).ShouldNotContain("HB");
+
+        // Owner bypasses cache and sees their homebrew in search and filter metadata.
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerJwt);
+        (await GetJsonAsync("/api/v1/search?q=homebrew&language=en")).EnumerateArray().Select(e => e.GetProperty("name").GetString()).ShouldContain("Homebrew Blast");
+        var ownerFilters = await GetJsonAsync("/api/v1/search/filters?language=en");
+        ownerFilters.GetProperty("sources").EnumerateArray().Select(source => source.GetString()).ShouldContain("HB");
+
+        // Another authenticated user still sees neither.
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", otherJwt);
+        (await GetJsonAsync("/api/v1/search?q=homebrew&language=en")).EnumerateArray().ShouldBeEmpty();
+        var otherFilters = await GetJsonAsync("/api/v1/search/filters?language=en");
+        otherFilters.GetProperty("sources").EnumerateArray().Select(source => source.GetString()).ShouldNotContain("HB");
+
+        // Anonymous cache remains clean.
+        Client.DefaultRequestHeaders.Authorization = null;
+        var anonAfter = await GetJsonAsync("/api/v1/search/filters?language=en");
+        anonAfter.GetProperty("sources").EnumerateArray().Select(source => source.GetString()).ShouldNotContain("HB");
     }
 }
