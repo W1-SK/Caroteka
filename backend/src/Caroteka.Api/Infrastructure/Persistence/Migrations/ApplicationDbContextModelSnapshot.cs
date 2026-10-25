@@ -1523,6 +1523,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<DateTimeOffset>("FamilyExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("family_expires_at");
+
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
@@ -1570,7 +1574,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_refresh_tokens_user_id")
                         .HasFilter("revoked_at IS NULL");
 
-                    b.ToTable("refresh_tokens", (string)null);
+                    b.ToTable("refresh_tokens", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_refresh_tokens_family_expires", "family_expires_at >= expires_at");
+                        });
                 });
 
             modelBuilder.Entity("Caroteka.Domain.Identity.User", b =>

@@ -73,13 +73,16 @@ public sealed partial class Register(
         var user = User.Create(request.Email, request.UserName, passwordHash, now, request.AvatarUrl);
 
         var rawRefreshToken = RefreshTokenCodec.Generate();
-        var refreshExpiresAt = now.AddDays(authOptions.Value.RefreshTokenDays);
+        var settings = authOptions.Value;
+        var refreshExpiresAt = now.AddDays(settings.RefreshTokenDays);
+        var familyExpiresAt = now.AddDays(settings.FamilyMaxDays);
         var refreshToken = RefreshToken.Issue(
             user.Id,
             RefreshTokenCodec.Hash(rawRefreshToken),
             Guid.CreateVersion7(),
             now,
-            refreshExpiresAt);
+            refreshExpiresAt,
+            familyExpiresAt);
 
         db.Users.Add(user);
         db.RefreshTokens.Add(refreshToken);

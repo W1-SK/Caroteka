@@ -23,6 +23,8 @@ public sealed class RefreshToken
 
     public DateTimeOffset ExpiresAt { get; private set; }
 
+    public DateTimeOffset FamilyExpiresAt { get; private set; }
+
     public DateTimeOffset? RevokedAt { get; private set; }
 
     public string? RevokedReason { get; private set; }
@@ -34,7 +36,8 @@ public sealed class RefreshToken
         string tokenHash,
         Guid familyId,
         DateTimeOffset createdAt,
-        DateTimeOffset expiresAt)
+        DateTimeOffset expiresAt,
+        DateTimeOffset? familyExpiresAt = null)
     {
         if (userId == Guid.Empty)
         {
@@ -56,6 +59,12 @@ public sealed class RefreshToken
             throw new DomainException("Refresh token expiration must be in the future.");
         }
 
+        var hardExpiry = familyExpiresAt ?? expiresAt;
+        if (hardExpiry < expiresAt)
+        {
+            throw new DomainException("Refresh token family expiration cannot precede token expiration.");
+        }
+
         return new RefreshToken
         {
             Id = Guid.CreateVersion7(),
@@ -64,6 +73,7 @@ public sealed class RefreshToken
             FamilyId = familyId,
             CreatedAt = createdAt,
             ExpiresAt = expiresAt,
+            FamilyExpiresAt = hardExpiry,
         };
     }
 

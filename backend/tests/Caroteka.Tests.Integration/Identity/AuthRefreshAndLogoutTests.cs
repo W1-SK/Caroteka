@@ -149,22 +149,66 @@ public class AuthRefreshAndLogoutTests(PostgresFixture database) : DatabaseTest(
     }
 
     [Fact]
-    public async Task Family_absolute_30_day_cap_rejects_further_refresh()
+    public async Task Family_absolute_30_day_cap_survives_cleanup_of_expired_root_token()
     {
         using var factory = Database.CreateFactory();
         using var client = CreateHttpsClient(factory);
-        var (_, token) = await RegisterAsync(client, "faramir@gondor.test", "Faramir");
+        var (_, token1) = await RegisterAsync(client, "faramir@gondor.test", "Faramir");
+
+        using var refresh1 = await client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = token1 }, _cancellationToken);
+        refresh1.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var token2 = ExtractCookieValue(refresh1);
+
+        // Expire token1 and delete it via cleanup so only token2 remains in the family.
+        DateTimeOffset originalFamilyExpiry;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            originalFamilyExpiry = await db.RefreshTokens
+                .Where(t => t.TokenHash == RefreshTokenCodec.Hash(token1))
+                .Select(t => t.FamilyExpiresAt)
+                .SingleAsync(_cancellationToken);
+            await db.RefreshTokens
+                .Where(t => t.TokenHash == RefreshTokenCodec.Hash(token1))
+                .ExecuteUpdateAsync(set => set.SetProperty(t => t.ExpiresAt, DateTimeOffset.UtcNow.AddDays(-1)), _cancellationToken);
+        }
+
+        (await factory.Services.GetRequiredService<RefreshTokenCleanupService>().CleanupExpiredAsync(_cancellationToken)).ShouldBe(1);
+
+        // Next rotation still keeps the original family_expires_at and caps token3's expiry to it.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var token2Row = await db.RefreshTokens.SingleAsync(t => t.TokenHash == RefreshTokenCodec.Hash(token2), _cancellationToken);
+            token2Row.FamilyExpiresAt.ShouldBe(originalFamilyExpiry);
+
+            var nearCap = DateTimeOffset.UtcNow.AddDays(2);
+            await db.RefreshTokens
+                .Where(t => t.Id == token2Row.Id)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(t => t.FamilyExpiresAt, nearCap)
+                    .SetProperty(t => t.ExpiresAt, nearCap), _cancellationToken);
+        }
+
+        using var refresh2 = await client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = token2 }, _cancellationToken);
+        refresh2.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var token3 = ExtractCookieValue(refresh2);
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var oldCreated = DateTimeOffset.UtcNow.AddDays(-31);
-            await db.RefreshTokens.ExecuteUpdateAsync(
-                set => set.SetProperty(t => t.CreatedAt, oldCreated),
-                _cancellationToken);
+            var token3Row = await db.RefreshTokens.SingleAsync(t => t.TokenHash == RefreshTokenCodec.Hash(token3), _cancellationToken);
+            (token3Row.ExpiresAt <= token3Row.FamilyExpiresAt).ShouldBeTrue();
+
+            var past = DateTimeOffset.UtcNow.AddSeconds(-5);
+            await db.RefreshTokens
+                .Where(t => t.Id == token3Row.Id)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(t => t.FamilyExpiresAt, past)
+                    .SetProperty(t => t.ExpiresAt, past), _cancellationToken);
         }
 
-        using var response = await client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = token }, _cancellationToken);
+        using var response = await client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = token3 }, _cancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }

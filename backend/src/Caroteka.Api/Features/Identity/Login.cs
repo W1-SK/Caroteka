@@ -58,9 +58,10 @@ public sealed partial class Login(
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
+        var settings = authOptions.Value;
+
         if (!passwordHasher.Verify(request.Password, user.PasswordHash))
         {
-            var settings = authOptions.Value;
             user.RegisterFailedLogin(now, settings.LockoutMaxAttempts, TimeSpan.FromMinutes(settings.LockoutMinutes));
             await db.SaveChangesAsync(cancellationToken);
             LogFailedLogin(logger, user.Id, user.IsLockedOut(now) ? "LockedOutTriggered" : "BadPassword", clientIp);
@@ -75,13 +76,15 @@ public sealed partial class Login(
         user.ResetLockout();
 
         var rawRefreshToken = RefreshTokenCodec.Generate();
-        var refreshExpiresAt = now.AddDays(authOptions.Value.RefreshTokenDays);
+        var refreshExpiresAt = now.AddDays(settings.RefreshTokenDays);
+        var familyExpiresAt = now.AddDays(settings.FamilyMaxDays);
         var refreshToken = RefreshToken.Issue(
             user.Id,
             RefreshTokenCodec.Hash(rawRefreshToken),
             Guid.CreateVersion7(),
             now,
-            refreshExpiresAt);
+            refreshExpiresAt,
+            familyExpiresAt);
 
         db.RefreshTokens.Add(refreshToken);
         await db.SaveChangesAsync(cancellationToken);

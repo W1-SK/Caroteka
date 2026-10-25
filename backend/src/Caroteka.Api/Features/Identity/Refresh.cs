@@ -74,31 +74,22 @@ public sealed partial class Refresh(
             throw new UnauthorizedException(InvalidTokenMessage);
         }
 
-        if (existing.ExpiresAt <= now)
-        {
-            throw new UnauthorizedException(InvalidTokenMessage);
-        }
-
-        var familyCreatedAt = await db.RefreshTokens
-            .Where(token => token.FamilyId == existing.FamilyId)
-            .MinAsync(token => token.CreatedAt, cancellationToken);
-
-        var familyHardExpiresAt = familyCreatedAt.AddDays(authOptions.Value.FamilyMaxDays);
-        if (familyHardExpiresAt <= now)
+        if (existing.ExpiresAt <= now || existing.FamilyExpiresAt <= now)
         {
             throw new UnauthorizedException(InvalidTokenMessage);
         }
 
         var rawNextToken = RefreshTokenCodec.Generate();
         var candidateExpiry = now.AddDays(authOptions.Value.RefreshTokenDays);
-        var nextExpiresAt = candidateExpiry < familyHardExpiresAt ? candidateExpiry : familyHardExpiresAt;
+        var nextExpiresAt = candidateExpiry < existing.FamilyExpiresAt ? candidateExpiry : existing.FamilyExpiresAt;
 
         var nextToken = RefreshToken.Issue(
             existing.UserId,
             RefreshTokenCodec.Hash(rawNextToken),
             existing.FamilyId,
             now,
-            nextExpiresAt);
+            nextExpiresAt,
+            existing.FamilyExpiresAt);
 
         db.RefreshTokens.Add(nextToken);
         await db.SaveChangesAsync(cancellationToken);

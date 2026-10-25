@@ -8,7 +8,10 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
 {
     public void Configure(EntityTypeBuilder<RefreshToken> builder)
     {
-        builder.ToTable("refresh_tokens");
+        builder.ToTable("refresh_tokens", table =>
+        {
+            table.HasCheckConstraint("ck_refresh_tokens_family_expires", "family_expires_at >= expires_at");
+        });
 
         builder.HasKey(t => t.Id);
         builder.Property(t => t.Id).ValueGeneratedNever();
