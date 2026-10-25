@@ -48,6 +48,12 @@ location = /health/ready {
 
 See `.env.example` for the required configuration.
 
+To promote an existing registered user to `Admin` without embedding credentials in config:
+
+```sh
+dotnet Caroteka.Api.dll admin grant --email admin@example.org
+```
+
 ## Layout
 
 ```
