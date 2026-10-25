@@ -107,12 +107,12 @@ public sealed class ChangePassword(ApplicationDbContext db, PasswordHasher passw
             .SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken)
             ?? throw new UnauthorizedException("User account no longer exists.");
 
-        if (!passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
+        if (!await passwordHasher.VerifyAsync(request.CurrentPassword, user.PasswordHash, cancellationToken))
         {
             throw new UnauthorizedException("Current password is incorrect.");
         }
 
-        if (passwordHasher.Verify(request.NewPassword, user.PasswordHash))
+        if (await passwordHasher.VerifyAsync(request.NewPassword, user.PasswordHash, cancellationToken))
         {
             throw new DomainException("New password must differ from the current password.");
         }
@@ -120,7 +120,7 @@ public sealed class ChangePassword(ApplicationDbContext db, PasswordHasher passw
         var now = timeProvider.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        user.ChangePassword(passwordHasher.Hash(request.NewPassword));
+        user.ChangePassword(await passwordHasher.HashAsync(request.NewPassword, cancellationToken));
         await db.SaveChangesAsync(cancellationToken);
 
         await db.RefreshTokens
@@ -144,7 +144,7 @@ public sealed class ChangeEmail(ApplicationDbContext db, PasswordHasher password
             .SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken)
             ?? throw new UnauthorizedException("User account no longer exists.");
 
-        if (!passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
+        if (!await passwordHasher.VerifyAsync(request.CurrentPassword, user.PasswordHash, cancellationToken))
         {
             throw new UnauthorizedException("Current password is incorrect.");
         }

@@ -69,7 +69,7 @@ public sealed partial class Register(
         }
 
         var now = timeProvider.GetUtcNow();
-        var passwordHash = passwordHasher.Hash(request.Password);
+        var passwordHash = await passwordHasher.HashAsync(request.Password, cancellationToken);
         var user = User.Create(request.Email, request.UserName, passwordHash, now, request.AvatarUrl);
 
         var rawRefreshToken = RefreshTokenCodec.Generate();

@@ -155,7 +155,7 @@ public class AuthRegisterLoginMeTests(PostgresFixture database) : DatabaseTest(d
     }
 
     [Fact]
-    public async Task Login_rehashes_password_when_work_factor_is_lower()
+    public async Task Login_rehashes_password_when_parameters_differ()
     {
         using var factory = Database.CreateFactory();
         using var client = CreateHttpsClient(factory);
@@ -171,10 +171,10 @@ public class AuthRegisterLoginMeTests(PostgresFixture database) : DatabaseTest(d
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<Api.Infrastructure.Persistence.ApplicationDbContext>();
-            var lowWorkHash = BCrypt.Net.BCrypt.EnhancedHashPassword("CorrectHorseBattery99!", workFactor: 6);
+            var lowCostHash = PasswordHasher.FormatHashForTesting("CorrectHorseBattery99!", memoryKiB: 1024, iterations: 1, parallelism: 1);
             await db.Users
                 .Where(u => u.NormalizedEmail == "pippin@shire.test")
-                .ExecuteUpdateAsync(set => set.SetProperty(u => u.PasswordHash, lowWorkHash), _cancellationToken);
+                .ExecuteUpdateAsync(set => set.SetProperty(u => u.PasswordHash, lowCostHash), _cancellationToken);
         }
 
         using var loginResponse = await client.PostAsJsonAsync("/api/v1/auth/login", new
@@ -187,11 +187,13 @@ public class AuthRegisterLoginMeTests(PostgresFixture database) : DatabaseTest(d
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<Api.Infrastructure.Persistence.ApplicationDbContext>();
+            var hasher = scope.ServiceProvider.GetRequiredService<PasswordHasher>();
             var updatedHash = await db.Users
                 .Where(u => u.NormalizedEmail == "pippin@shire.test")
                 .Select(u => u.PasswordHash)
                 .SingleAsync(_cancellationToken);
-            BCrypt.Net.BCrypt.PasswordNeedsRehash(updatedHash, PasswordHasher.WorkFactor).ShouldBeFalse();
+            hasher.NeedsRehash(updatedHash).ShouldBeFalse();
+            updatedHash.ShouldStartWith("$argon2id$v=19$m=19456,t=2,p=1$");
         }
     }
 

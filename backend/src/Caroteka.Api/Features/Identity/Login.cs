@@ -46,21 +46,21 @@ public sealed partial class Login(
 
         if (user is null)
         {
-            passwordHasher.VerifyDummy(request.Password);
+            await passwordHasher.VerifyDummyAsync(request.Password, cancellationToken);
             LogFailedLogin(logger, null, "UnknownEmail", clientIp);
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
         if (user.IsLockedOut(now))
         {
-            passwordHasher.VerifyDummy(request.Password);
+            await passwordHasher.VerifyDummyAsync(request.Password, cancellationToken);
             LogFailedLogin(logger, user.Id, "LockedOut", clientIp);
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
         var settings = authOptions.Value;
 
-        if (!passwordHasher.Verify(request.Password, user.PasswordHash))
+        if (!await passwordHasher.VerifyAsync(request.Password, user.PasswordHash, cancellationToken))
         {
             user.RegisterFailedLogin(now, settings.LockoutMaxAttempts, TimeSpan.FromMinutes(settings.LockoutMinutes));
             await db.SaveChangesAsync(cancellationToken);
@@ -70,7 +70,7 @@ public sealed partial class Login(
 
         if (passwordHasher.NeedsRehash(user.PasswordHash))
         {
-            user.ChangePassword(passwordHasher.Hash(request.Password));
+            user.ChangePassword(await passwordHasher.HashAsync(request.Password, cancellationToken));
         }
 
         user.ResetLockout();
