@@ -74,6 +74,352 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                     b.ToView("compendium_search_index", (string)null);
                 });
 
+            modelBuilder.Entity("Caroteka.Domain.Campaigns.Campaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AutoCurrencyExchange")
+                        .HasColumnType("boolean")
+                        .HasColumnName("auto_currency_exchange");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("DungeonMasterUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dungeon_master_user_id");
+
+                    b.Property<string>("EncumbranceRule")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("encumbrance_rule");
+
+                    b.Property<string>("InviteCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("invite_code");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Setting")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("setting");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_campaigns");
+
+                    b.HasIndex("DungeonMasterUserId")
+                        .HasDatabaseName("ix_campaigns_dungeon_master_user_id");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_campaigns_invite_code");
+
+                    b.ToTable("campaigns", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_campaigns_encumbrance_rule", "encumbrance_rule IN ('None', 'Standard', 'Variant')");
+                        });
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Campaigns.CampaignMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AllowsDmStatEdits")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allows_dm_stat_edits");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("character_id");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at");
+
+                    b.Property<string>("MemberRole")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("member_role");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_campaign_members");
+
+                    b.HasIndex("CharacterId")
+                        .HasDatabaseName("ix_campaign_members_character_id")
+                        .HasFilter("character_id IS NOT NULL");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_campaign_members_user_id");
+
+                    b.HasIndex("CampaignId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_campaign_members_campaign_id_user_id");
+
+                    b.ToTable("campaign_members", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_campaign_members_role", "member_role IN ('DungeonMaster', 'Player', 'Spectator')");
+                        });
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Campaigns.DmNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_user_id");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("RelatedCharacterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("related_character_id");
+
+                    b.Property<Guid?>("RelatedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("related_user_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("visibility");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dm_notes");
+
+                    b.HasIndex("AuthorUserId")
+                        .HasDatabaseName("ix_dm_notes_author_user_id");
+
+                    b.HasIndex("RelatedCharacterId")
+                        .HasDatabaseName("ix_dm_notes_related_character_id");
+
+                    b.HasIndex("RelatedUserId")
+                        .HasDatabaseName("ix_dm_notes_related_user_id");
+
+                    b.HasIndex("CampaignId", "CreatedAt")
+                        .HasDatabaseName("ix_dm_notes_campaign_id_created_at");
+
+                    b.ToTable("dm_notes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_dm_notes_shared_user", "visibility <> 'SharedWithPlayer' OR related_user_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_dm_notes_visibility", "visibility IN ('DmOnly', 'SharedWithPlayer', 'Public')");
+                        });
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Characters.Character", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Alignment")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("alignment");
+
+                    b.Property<int>("ArmorClass")
+                        .HasColumnType("integer")
+                        .HasColumnName("armor_class");
+
+                    b.Property<string>("Background")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("background");
+
+                    b.Property<Guid?>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<string>("ClassName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("class_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("CurrentHitPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_hit_points");
+
+                    b.Property<int>("ExperiencePoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("experience_points");
+
+                    b.Property<string>("HitDice")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("hit_dice");
+
+                    b.Property<int>("Initiative")
+                        .HasColumnType("integer")
+                        .HasColumnName("initiative");
+
+                    b.Property<string>("Inventory")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("inventory");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_public");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer")
+                        .HasColumnName("level");
+
+                    b.Property<int>("MaxHitPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_hit_points");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<string>("RaceName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("race_name");
+
+                    b.Property<string>("SheetData")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("sheet_data");
+
+                    b.Property<int>("Speed")
+                        .HasColumnType("integer")
+                        .HasColumnName("speed");
+
+                    b.Property<string>("Spellbook")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("spellbook");
+
+                    b.Property<string>("Subclass")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("subclass");
+
+                    b.Property<string>("SubraceName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("subrace_name");
+
+                    b.Property<int>("TemporaryHitPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("temporary_hit_points");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_characters");
+
+                    b.HasIndex("CampaignId")
+                        .HasDatabaseName("ix_characters_campaign_id")
+                        .HasFilter("campaign_id IS NOT NULL");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_characters_owner_user_id");
+
+                    b.ToTable("characters", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_characters_ability_scores", "strength BETWEEN 1 AND 30 AND dexterity BETWEEN 1 AND 30 AND constitution BETWEEN 1 AND 30 AND intelligence BETWEEN 1 AND 30 AND wisdom BETWEEN 1 AND 30 AND charisma BETWEEN 1 AND 30");
+
+                            t.HasCheckConstraint("ck_characters_ac", "armor_class >= 0");
+
+                            t.HasCheckConstraint("ck_characters_current_hp", "current_hit_points >= 0 AND current_hit_points <= max_hit_points");
+
+                            t.HasCheckConstraint("ck_characters_death_saves", "death_save_successes BETWEEN 0 AND 3 AND death_save_failures BETWEEN 0 AND 3");
+
+                            t.HasCheckConstraint("ck_characters_level", "level BETWEEN 1 AND 20");
+
+                            t.HasCheckConstraint("ck_characters_max_hp", "max_hit_points > 0");
+
+                            t.HasCheckConstraint("ck_characters_speed", "speed >= 0");
+
+                            t.HasCheckConstraint("ck_characters_temp_hp", "temporary_hit_points >= 0");
+
+                            t.HasCheckConstraint("ck_characters_xp", "experience_points >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Caroteka.Domain.Compendium.Adventure", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1676,6 +2022,152 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Caroteka.Domain.Campaigns.Campaign", b =>
+                {
+                    b.HasOne("Caroteka.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("DungeonMasterUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_campaigns_users_dungeon_master_user_id");
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Campaigns.CampaignMember", b =>
+                {
+                    b.HasOne("Caroteka.Domain.Campaigns.Campaign", null)
+                        .WithMany("Members")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_campaign_members_campaigns_campaign_id");
+
+                    b.HasOne("Caroteka.Domain.Characters.Character", null)
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_campaign_members_characters_character_id");
+
+                    b.HasOne("Caroteka.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_campaign_members_users_user_id");
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Campaigns.DmNote", b =>
+                {
+                    b.HasOne("Caroteka.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_dm_notes_users_author_user_id");
+
+                    b.HasOne("Caroteka.Domain.Campaigns.Campaign", null)
+                        .WithMany("DmNotes")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dm_notes_campaigns_campaign_id");
+
+                    b.HasOne("Caroteka.Domain.Characters.Character", null)
+                        .WithMany()
+                        .HasForeignKey("RelatedCharacterId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_dm_notes_characters_related_character_id");
+
+                    b.HasOne("Caroteka.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("RelatedUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_dm_notes_users_related_user_id");
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Characters.Character", b =>
+                {
+                    b.HasOne("Caroteka.Domain.Campaigns.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_characters_campaigns_campaign_id");
+
+                    b.HasOne("Caroteka.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_characters_users_owner_user_id");
+
+                    b.OwnsOne("Caroteka.Domain.Characters.AbilityScores", "AbilityScores", b1 =>
+                        {
+                            b1.Property<Guid>("CharacterId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<int>("Charisma")
+                                .HasColumnType("integer")
+                                .HasColumnName("charisma");
+
+                            b1.Property<int>("Constitution")
+                                .HasColumnType("integer")
+                                .HasColumnName("constitution");
+
+                            b1.Property<int>("Dexterity")
+                                .HasColumnType("integer")
+                                .HasColumnName("dexterity");
+
+                            b1.Property<int>("Intelligence")
+                                .HasColumnType("integer")
+                                .HasColumnName("intelligence");
+
+                            b1.Property<int>("Strength")
+                                .HasColumnType("integer")
+                                .HasColumnName("strength");
+
+                            b1.Property<int>("Wisdom")
+                                .HasColumnType("integer")
+                                .HasColumnName("wisdom");
+
+                            b1.HasKey("CharacterId");
+
+                            b1.ToTable("characters");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CharacterId")
+                                .HasConstraintName("fk_characters_characters_id");
+                        });
+
+                    b.OwnsOne("Caroteka.Domain.Characters.DeathSaves", "DeathSaves", b1 =>
+                        {
+                            b1.Property<Guid>("CharacterId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<int>("Failures")
+                                .HasColumnType("integer")
+                                .HasColumnName("death_save_failures");
+
+                            b1.Property<int>("Successes")
+                                .HasColumnType("integer")
+                                .HasColumnName("death_save_successes");
+
+                            b1.HasKey("CharacterId");
+
+                            b1.ToTable("characters");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CharacterId")
+                                .HasConstraintName("fk_characters_characters_id");
+                        });
+
+                    b.Navigation("AbilityScores")
+                        .IsRequired();
+
+                    b.Navigation("DeathSaves")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Caroteka.Domain.Compendium.Adventure", b =>
                 {
                     b.HasOne("Caroteka.Domain.Identity.User", null)
@@ -1792,6 +2284,13 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_roles_users_user_id");
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Campaigns.Campaign", b =>
+                {
+                    b.Navigation("DmNotes");
+
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("Caroteka.Domain.Identity.User", b =>

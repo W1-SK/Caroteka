@@ -1,6 +1,8 @@
 using Caroteka.Api.Features.Compendium;
 using Caroteka.Api.Features.Compendium.Search;
 using Caroteka.Api.Infrastructure.Security;
+using Caroteka.Domain.Campaigns;
+using Caroteka.Domain.Characters;
 using Caroteka.Domain.Compendium;
 using Caroteka.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +47,14 @@ public sealed class ApplicationDbContext(
     public DbSet<UserRole> UserRoles => Set<UserRole>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<Character> Characters => Set<Character>();
+
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+
+    public DbSet<CampaignMember> CampaignMembers => Set<CampaignMember>();
+
+    public DbSet<DmNote> DmNotes => Set<DmNote>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
