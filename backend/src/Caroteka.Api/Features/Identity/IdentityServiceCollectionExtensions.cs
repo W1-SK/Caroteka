@@ -12,6 +12,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddSingleton<JwtTokenService>();
         services.AddSingleton<RefreshCookieOriginCheck>();
         services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+        services.AddScoped<IAccessPolicy, AccessPolicy>();
 
         services.AddScoped<Register>();
         services.AddScoped<Login>();
