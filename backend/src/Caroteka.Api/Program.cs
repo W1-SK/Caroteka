@@ -1,3 +1,4 @@
+using Caroteka.Api.Features.Characters;
 using Caroteka.Api.Features.Compendium;
 using Caroteka.Api.Features.Identity;
 using Caroteka.Api.Infrastructure.Configuration;
@@ -27,6 +28,7 @@ builder.Services.AddApiProblemDetails();
 builder.Services.AddApiDocumentation();
 builder.Services.AddCompendium();
 builder.Services.AddIdentityModule();
+builder.Services.AddCharactersModule();
 builder.Services.AddApiControllers();
 
 var app = builder.Build();

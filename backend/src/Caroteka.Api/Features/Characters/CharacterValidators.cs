@@ -1,0 +1,206 @@
+using Caroteka.Api.Infrastructure.Paging;
+using Caroteka.Domain.Characters;
+using FluentValidation;
+
+namespace Caroteka.Api.Features.Characters;
+
+public sealed class CharactersQuery : PageQuery
+{
+    public string? Search { get; set; }
+}
+
+public sealed class CharactersQueryValidator : AbstractValidator<CharactersQuery>
+{
+    private static readonly string[] AllowedSortFields = ["updatedAt", "createdAt", "name", "level"];
+
+    public CharactersQueryValidator()
+    {
+        Include(new PageQueryValidator());
+
+        RuleFor(q => q.Search)
+            .MaximumLength(100)
+            .When(q => q.Search is not null);
+
+        RuleFor(q => q.SortBy)
+            .Must(sortBy => AllowedSortFields.Contains(sortBy!, StringComparer.OrdinalIgnoreCase))
+            .WithMessage($"'sortBy' must be one of: {string.Join(", ", AllowedSortFields)}.")
+            .When(q => !string.IsNullOrWhiteSpace(q.SortBy));
+    }
+}
+
+public sealed class AbilityScoresDtoValidator : AbstractValidator<AbilityScoresDto>
+{
+    public AbilityScoresDtoValidator()
+    {
+        RuleFor(a => a.Strength).InclusiveBetween(AbilityScores.MinScore, AbilityScores.MaxScore);
+        RuleFor(a => a.Dexterity).InclusiveBetween(AbilityScores.MinScore, AbilityScores.MaxScore);
+        RuleFor(a => a.Constitution).InclusiveBetween(AbilityScores.MinScore, AbilityScores.MaxScore);
+        RuleFor(a => a.Intelligence).InclusiveBetween(AbilityScores.MinScore, AbilityScores.MaxScore);
+        RuleFor(a => a.Wisdom).InclusiveBetween(AbilityScores.MinScore, AbilityScores.MaxScore);
+        RuleFor(a => a.Charisma).InclusiveBetween(AbilityScores.MinScore, AbilityScores.MaxScore);
+    }
+}
+
+public sealed class CreateCharacterRequestValidator : AbstractValidator<CreateCharacterRequest>
+{
+    public CreateCharacterRequestValidator()
+    {
+        RuleFor(r => r.Name).NotEmpty().MaximumLength(Character.NameMaxLength);
+        RuleFor(r => r.ClassName).NotEmpty().MaximumLength(Character.ClassNameMaxLength);
+        RuleFor(r => r.Subclass).MaximumLength(Character.SubclassMaxLength).When(r => r.Subclass is not null);
+        RuleFor(r => r.RaceName).NotEmpty().MaximumLength(Character.RaceNameMaxLength);
+        RuleFor(r => r.SubraceName).MaximumLength(Character.SubraceNameMaxLength).When(r => r.SubraceName is not null);
+        RuleFor(r => r.Background).MaximumLength(Character.BackgroundMaxLength);
+        RuleFor(r => r.Alignment).MaximumLength(Character.AlignmentMaxLength);
+        RuleFor(r => r.AbilityScores).NotNull().SetValidator(new AbilityScoresDtoValidator());
+        RuleFor(r => r.MaxHitPoints).InclusiveBetween(1, 2000);
+        RuleFor(r => r.CampaignId).Must(id => id != Guid.Empty).When(r => r.CampaignId.HasValue)
+            .WithMessage("CampaignId must be a valid non-empty GUID.");
+    }
+}
+
+public sealed class UpdateCharacterProfileRequestValidator : AbstractValidator<UpdateCharacterProfileRequest>
+{
+    public UpdateCharacterProfileRequestValidator()
+    {
+        RuleFor(r => r.Name).NotEmpty().MaximumLength(Character.NameMaxLength);
+        RuleFor(r => r.Subclass).MaximumLength(Character.SubclassMaxLength).When(r => r.Subclass is not null);
+        RuleFor(r => r.SubraceName).MaximumLength(Character.SubraceNameMaxLength).When(r => r.SubraceName is not null);
+        RuleFor(r => r.Background).MaximumLength(Character.BackgroundMaxLength);
+        RuleFor(r => r.Alignment).MaximumLength(Character.AlignmentMaxLength);
+        RuleFor(r => r.SheetData).NotNull().SetValidator(new CharacterSheetDataDtoValidator());
+        RuleFor(r => r.Inventory).NotNull().SetValidator(new InventoryDataDtoValidator());
+        RuleFor(r => r.Spellbook).NotNull().SetValidator(new SpellbookDataDtoValidator());
+    }
+}
+
+public sealed class CharacterSheetDataDtoValidator : AbstractValidator<CharacterSheetDataDto>
+{
+    public CharacterSheetDataDtoValidator()
+    {
+        RuleFor(s => s.Skills).Must(x => x.Count <= 50).WithMessage("Skills list may contain at most 50 entries.");
+        RuleForEach(s => s.Skills).ChildRules(sk => sk.RuleFor(i => i.Name).NotEmpty().MaximumLength(64));
+
+        RuleFor(s => s.SavingThrows).Must(x => x.Count <= 10).WithMessage("SavingThrows list may contain at most 10 entries.");
+        RuleForEach(s => s.SavingThrows).ChildRules(st => st.RuleFor(i => i.Ability).NotEmpty().MaximumLength(32));
+
+        RuleFor(s => s.Languages).Must(x => x.Count <= 50).WithMessage("Languages list may contain at most 50 entries.");
+        RuleForEach(s => s.Languages).NotEmpty().MaximumLength(64);
+
+        RuleFor(s => s.Features).Must(x => x.Count <= 200).WithMessage("Features list may contain at most 200 entries.");
+        RuleForEach(s => s.Features).ChildRules(f =>
+        {
+            f.RuleFor(i => i.Name).NotEmpty().MaximumLength(128);
+            f.RuleFor(i => i.Description).MaximumLength(4000);
+            f.RuleFor(i => i.Source).MaximumLength(64);
+        });
+
+        RuleFor(s => s.ActiveConditions).Must(x => x.Count <= 50).WithMessage("ActiveConditions list may contain at most 50 entries.");
+        RuleForEach(s => s.ActiveConditions).ChildRules(c =>
+        {
+            c.RuleFor(i => i.Name).NotEmpty().MaximumLength(64);
+            c.RuleFor(i => i.Note).MaximumLength(256).When(i => i.Note is not null);
+        });
+
+        RuleFor(s => s.Resources).Must(x => x.Count <= 50).WithMessage("Resources may contain at most 50 entries.");
+        RuleFor(s => s.PersonalityTraits).MaximumLength(2000);
+        RuleFor(s => s.Ideals).MaximumLength(2000);
+        RuleFor(s => s.Bonds).MaximumLength(2000);
+        RuleFor(s => s.Flaws).MaximumLength(2000);
+    }
+}
+
+public sealed class InventoryDataDtoValidator : AbstractValidator<InventoryDataDto>
+{
+    public InventoryDataDtoValidator()
+    {
+        RuleFor(i => i.Items).Must(x => x.Count <= 200).WithMessage("Inventory may contain at most 200 items.");
+        RuleFor(i => i.PlatinumPieces).GreaterThanOrEqualTo(0);
+        RuleFor(i => i.GoldPieces).GreaterThanOrEqualTo(0);
+        RuleFor(i => i.ElectrumPieces).GreaterThanOrEqualTo(0);
+        RuleFor(i => i.SilverPieces).GreaterThanOrEqualTo(0);
+        RuleFor(i => i.CopperPieces).GreaterThanOrEqualTo(0);
+
+        RuleForEach(i => i.Items).ChildRules(item =>
+        {
+            item.RuleFor(x => x.Name).NotEmpty().MaximumLength(128);
+            item.RuleFor(x => x.Quantity).InclusiveBetween(0, 100000);
+            item.RuleFor(x => x.WeightPerUnit).InclusiveBetween(0m, 10000m);
+            item.RuleFor(x => x.Description).MaximumLength(1000).When(x => x.Description is not null);
+            item.RuleFor(x => x.CompendiumItemId)
+                .Must(id => id != Guid.Empty)
+                .When(x => x.CompendiumItemId.HasValue)
+                .WithMessage("CompendiumItemId must be a valid non-empty GUID.");
+        });
+    }
+}
+
+public sealed class SpellbookDataDtoValidator : AbstractValidator<SpellbookDataDto>
+{
+    public SpellbookDataDtoValidator()
+    {
+        RuleFor(s => s.Spells).Must(x => x.Count <= 200).WithMessage("Spellbook may contain at most 200 spells.");
+        RuleFor(s => s.SpellSlots).Must(x => x.Count <= 20).WithMessage("SpellSlots may contain at most 20 entries.");
+        RuleFor(s => s.SpellcastingAbility).MaximumLength(32);
+        RuleFor(s => s.ConcentratingOnSpell).MaximumLength(128).When(s => s.ConcentratingOnSpell is not null);
+
+        RuleForEach(s => s.Spells).ChildRules(spell =>
+        {
+            spell.RuleFor(x => x.Name).NotEmpty().MaximumLength(128);
+            spell.RuleFor(x => x.Level).InclusiveBetween(0, 9);
+            spell.RuleFor(x => x.School).MaximumLength(64);
+            spell.RuleFor(x => x.CompendiumSpellId)
+                .Must(id => id != Guid.Empty)
+                .When(x => x.CompendiumSpellId.HasValue)
+                .WithMessage("CompendiumSpellId must be a valid non-empty GUID.");
+        });
+
+        RuleForEach(s => s.SpellSlots).ChildRules(slot =>
+        {
+            slot.RuleFor(x => x.Level).InclusiveBetween(1, 9);
+            slot.RuleFor(x => x.Total).InclusiveBetween(0, 20);
+            slot.RuleFor(x => x.Used).InclusiveBetween(0, 20);
+        });
+    }
+}
+
+public sealed class LevelUpCharacterRequestValidator : AbstractValidator<LevelUpCharacterRequest>
+{
+    public LevelUpCharacterRequestValidator()
+    {
+        RuleFor(r => r.AdditionalHitPoints).InclusiveBetween(1, 100);
+    }
+}
+
+public sealed class UpdateCharacterMechanicsRequestValidator : AbstractValidator<UpdateCharacterMechanicsRequest>
+{
+    public UpdateCharacterMechanicsRequestValidator()
+    {
+        RuleFor(r => r.ExperiencePoints).GreaterThanOrEqualTo(0);
+        RuleFor(r => r.ArmorClass).InclusiveBetween(0, 50);
+        RuleFor(r => r.Initiative).InclusiveBetween(-10, 20);
+        RuleFor(r => r.Speed).InclusiveBetween(0, 300);
+        RuleFor(r => r.HitDice).MaximumLength(Character.HitDiceMaxLength);
+    }
+}
+
+public sealed class DeathSavesDtoValidator : AbstractValidator<DeathSavesDto>
+{
+    public DeathSavesDtoValidator()
+    {
+        RuleFor(x => x.Successes).InclusiveBetween(0, DeathSaves.RequiredCount);
+        RuleFor(x => x.Failures).InclusiveBetween(0, DeathSaves.RequiredCount);
+    }
+}
+
+public sealed class UpdateHitPointsRequestValidator : AbstractValidator<UpdateHitPointsRequest>
+{
+    public UpdateHitPointsRequestValidator()
+    {
+        RuleFor(r => r.CurrentHitPoints).GreaterThanOrEqualTo(0);
+        RuleFor(r => r.TemporaryHitPoints).GreaterThanOrEqualTo(0);
+        RuleFor(r => r.DeathSaves)
+            .SetValidator(new DeathSavesDtoValidator()!)
+            .When(r => r.DeathSaves is not null);
+    }
+}

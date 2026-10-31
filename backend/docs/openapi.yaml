@@ -1621,8 +1621,531 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /characters:
+    get:
+      tags:
+        - Characters
+      summary: List characters owned by the current user
+      operationId: listMyCharacters
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfCharacterListItemDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    post:
+      tags:
+        - Characters
+      summary: Create a new character
+      operationId: createCharacter
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCharacterRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/CreateCharacterRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/CreateCharacterRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/characters/{id}':
+    get:
+      tags:
+        - Characters
+      summary: Get character details
+      operationId: getCharacter
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    put:
+      tags:
+        - Characters
+      summary: 'Update character profile, visibility, sheet data, inventory and spellbook'
+      operationId: updateCharacterProfile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterProfileRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterProfileRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterProfileRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    delete:
+      tags:
+        - Characters
+      summary: Delete a character
+      operationId: deleteCharacter
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/characters/{id}/level-up':
+    post:
+      tags:
+        - Characters
+      summary: Level up a character and increase max hit points
+      operationId: levelUpCharacter
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LevelUpCharacterRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/LevelUpCharacterRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/LevelUpCharacterRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/characters/{id}/mechanics':
+    put:
+      tags:
+        - Characters
+      summary: Update character combat mechanics and experience
+      operationId: replaceCharacterMechanics
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterMechanicsRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterMechanicsRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterMechanicsRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    patch:
+      tags:
+        - Characters
+      summary: Update character combat mechanics and experience
+      operationId: updateCharacterMechanics
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterMechanicsRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterMechanicsRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterMechanicsRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/characters/{id}/inventory':
+    patch:
+      tags:
+        - Characters
+      summary: Update character inventory and currency
+      operationId: updateCharacterInventory
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventoryDataDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/InventoryDataDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/InventoryDataDto'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/characters/{id}/spells':
+    patch:
+      tags:
+        - Characters
+      summary: Update character spellbook and spell slots
+      operationId: updateCharacterSpellbook
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpellbookDataDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/SpellbookDataDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/SpellbookDataDto'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/characters/{id}/hit-points':
+    patch:
+      tags:
+        - Characters
+      summary: Update current/temporary hit points and death saves
+      operationId: updateCharacterHitPoints
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHitPointsRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHitPointsRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/UpdateHitPointsRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
 components:
   schemas:
+    AbilityScoresDto:
+      type: object
+      properties:
+        strength:
+          type: integer
+          format: int32
+        dexterity:
+          type: integer
+          format: int32
+        constitution:
+          type: integer
+          format: int32
+        intelligence:
+          type: integer
+          format: int32
+        wisdom:
+          type: integer
+          format: int32
+        charisma:
+          type: integer
+          format: int32
+    ActiveConditionDto:
+      type: object
+      properties:
+        name:
+          type: string
+        note:
+          type: string
+          nullable: true
     AdminUserDto:
       required:
         - id
@@ -1847,6 +2370,200 @@ components:
           type: string
         newPassword:
           type: string
+    CharacterDetailDto:
+      required:
+        - id
+        - ownerUserId
+        - name
+        - className
+        - raceName
+        - background
+        - alignment
+        - level
+        - experiencePoints
+        - currentHitPoints
+        - maxHitPoints
+        - temporaryHitPoints
+        - armorClass
+        - initiative
+        - speed
+        - hitDice
+        - abilityScores
+        - deathSaves
+        - isPublic
+        - sheetData
+        - inventory
+        - spellbook
+        - proficiencyBonus
+        - createdAt
+        - updatedAt
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerUserId:
+          type: string
+          format: uuid
+        campaignId:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        className:
+          type: string
+        subclass:
+          type: string
+          nullable: true
+        raceName:
+          type: string
+        subraceName:
+          type: string
+          nullable: true
+        background:
+          type: string
+        alignment:
+          type: string
+        level:
+          type: integer
+          format: int32
+        experiencePoints:
+          type: integer
+          format: int32
+        currentHitPoints:
+          type: integer
+          format: int32
+        maxHitPoints:
+          type: integer
+          format: int32
+        temporaryHitPoints:
+          type: integer
+          format: int32
+        armorClass:
+          type: integer
+          format: int32
+        initiative:
+          type: integer
+          format: int32
+        speed:
+          type: integer
+          format: int32
+        hitDice:
+          type: string
+        abilityScores:
+          $ref: '#/components/schemas/AbilityScoresDto'
+        deathSaves:
+          $ref: '#/components/schemas/DeathSavesDto'
+        isPublic:
+          type: boolean
+        sheetData:
+          $ref: '#/components/schemas/CharacterSheetDataDto'
+        inventory:
+          $ref: '#/components/schemas/InventoryDataDto'
+        spellbook:
+          $ref: '#/components/schemas/SpellbookDataDto'
+        proficiencyBonus:
+          type: integer
+          format: int32
+        stats:
+          $ref: '#/components/schemas/AbilityScoresDto'
+        spells:
+          $ref: '#/components/schemas/SpellbookDataDto'
+        subclassName:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CharacterFeatureDto:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        source:
+          type: string
+    CharacterListItemDto:
+      required:
+        - id
+        - name
+        - className
+        - raceName
+        - level
+        - currentHitPoints
+        - maxHitPoints
+        - isPublic
+        - updatedAt
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        className:
+          type: string
+        raceName:
+          type: string
+        level:
+          type: integer
+          format: int32
+        currentHitPoints:
+          type: integer
+          format: int32
+        maxHitPoints:
+          type: integer
+          format: int32
+        campaignId:
+          type: string
+          format: uuid
+          nullable: true
+        isPublic:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    CharacterSheetDataDto:
+      type: object
+      properties:
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillEntryDto'
+        savingThrows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavingThrowEntryDto'
+        languages:
+          type: array
+          items:
+            type: string
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/CharacterFeatureDto'
+        activeConditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveConditionDto'
+        resources:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+        personalityTraits:
+          type: string
+        ideals:
+          type: string
+        bonds:
+          type: string
+        flaws:
+          type: string
     ClassDto:
       required:
         - hitDie
@@ -1998,6 +2715,43 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    CreateCharacterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        className:
+          type: string
+        subclass:
+          type: string
+          nullable: true
+        raceName:
+          type: string
+        subraceName:
+          type: string
+          nullable: true
+        background:
+          type: string
+        alignment:
+          type: string
+        abilityScores:
+          $ref: '#/components/schemas/AbilityScoresDto'
+        maxHitPoints:
+          type: integer
+          format: int32
+        campaignId:
+          type: string
+          format: uuid
+          nullable: true
+    DeathSavesDto:
+      type: object
+      properties:
+        successes:
+          type: integer
+          format: int32
+        failures:
+          type: integer
+          format: int32
     FeatDto:
       required:
         - id
@@ -2038,6 +2792,61 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    InventoryDataDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryItemDto'
+        platinumPieces:
+          type: integer
+          format: int32
+        goldPieces:
+          type: integer
+          format: int32
+        electrumPieces:
+          type: integer
+          format: int32
+        silverPieces:
+          type: integer
+          format: int32
+        copperPieces:
+          type: integer
+          format: int32
+    InventoryItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        itemName:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        weightPerUnit:
+          type: number
+          format: double
+        weight:
+          type: number
+          format: double
+        isEquipped:
+          type: boolean
+        isAttuned:
+          type: boolean
+        compendiumItemId:
+          type: string
+          format: uuid
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
     ItemDto:
       required:
         - itemType
@@ -2099,6 +2908,12 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    LevelUpCharacterRequest:
+      type: object
+      properties:
+        additionalHitPoints:
+          type: integer
+          format: int32
     LoginRequest:
       required:
         - email
@@ -2306,6 +3121,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BookDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfCharacterListItemDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CharacterListItemDto'
         page:
           type: integer
           format: int32
@@ -2635,8 +3478,45 @@ components:
         avatarUrl:
           type: string
           nullable: true
+    SavingThrowEntryDto:
+      type: object
+      properties:
+        ability:
+          type: string
+        isProficient:
+          type: boolean
+    SkillEntryDto:
+      type: object
+      properties:
+        name:
+          type: string
+        isProficient:
+          type: boolean
+        hasExpertise:
+          type: boolean
+        miscModifier:
+          type: integer
+          format: int32
     SortOrder:
       type: integer
+    SpellbookDataDto:
+      type: object
+      properties:
+        spells:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpellEntryDto'
+        spellSlots:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpellSlotEntryDto'
+        spellcastingAbility:
+          type: string
+        isConcentrating:
+          type: boolean
+        concentratingOnSpell:
+          type: string
+          nullable: true
     SpellDto:
       required:
         - level
@@ -2705,6 +3585,93 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    SpellEntryDto:
+      type: object
+      properties:
+        name:
+          type: string
+        level:
+          type: integer
+          format: int32
+        isPrepared:
+          type: boolean
+        school:
+          type: string
+        isRitual:
+          type: boolean
+        requiresConcentration:
+          type: boolean
+        compendiumSpellId:
+          type: string
+          format: uuid
+          nullable: true
+    SpellSlotEntryDto:
+      type: object
+      properties:
+        level:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        used:
+          type: integer
+          format: int32
+    UpdateCharacterMechanicsRequest:
+      type: object
+      properties:
+        experiencePoints:
+          type: integer
+          format: int32
+        armorClass:
+          type: integer
+          format: int32
+        initiative:
+          type: integer
+          format: int32
+        speed:
+          type: integer
+          format: int32
+        hitDice:
+          type: string
+    UpdateCharacterProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        subclass:
+          type: string
+          nullable: true
+        subraceName:
+          type: string
+          nullable: true
+        background:
+          type: string
+        alignment:
+          type: string
+        isPublic:
+          type: boolean
+        sheetData:
+          $ref: '#/components/schemas/CharacterSheetDataDto'
+        inventory:
+          $ref: '#/components/schemas/InventoryDataDto'
+        spellbook:
+          $ref: '#/components/schemas/SpellbookDataDto'
+    UpdateHitPointsRequest:
+      type: object
+      properties:
+        currentHitPoints:
+          type: integer
+          format: int32
+        temporaryHitPoints:
+          type: integer
+          format: int32
+        deathSaves:
+          oneOf:
+            - enum:
+                - null
+              nullable: true
+            - $ref: '#/components/schemas/DeathSavesDto'
     UpdateProfileRequest:
       required:
         - userName
@@ -2755,3 +3722,4 @@ tags:
   - name: Books
   - name: Backgrounds
   - name: Adventures
+  - name: Characters
