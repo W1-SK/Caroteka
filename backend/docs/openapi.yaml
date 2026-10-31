@@ -2115,6 +2115,503 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /campaigns:
+    get:
+      tags:
+        - Campaigns
+      summary: List campaigns where the caller is DM or member
+      operationId: listMyCampaigns
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfCampaignListItemDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    post:
+      tags:
+        - Campaigns
+      summary: Create a new campaign
+      operationId: createCampaign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCampaignRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/CreateCampaignRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/CreateCampaignRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/campaigns/{id}':
+    get:
+      tags:
+        - Campaigns
+      summary: Get campaign details
+      operationId: getCampaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    put:
+      tags:
+        - Campaigns
+      summary: Update an existing campaign
+      operationId: updateCampaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCampaignRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCampaignRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/UpdateCampaignRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    delete:
+      tags:
+        - Campaigns
+      summary: Delete a campaign and detach player characters
+      operationId: deleteCampaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/campaigns/{id}/player-characters':
+    get:
+      tags:
+        - Campaigns
+      summary: List player characters linked to a campaign (DM only)
+      operationId: listCampaignPlayerCharacters
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CharacterListItemDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/campaigns/invite/{code}':
+    get:
+      tags:
+        - Campaigns
+      summary: Preview campaign invite details
+      operationId: getCampaignInvitePreview
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignInvitePreviewDto'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /campaigns/join:
+    post:
+      tags:
+        - Campaigns
+      summary: Join an active campaign using an invite code
+      operationId: joinCampaign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinCampaignRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/JoinCampaignRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/JoinCampaignRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/campaigns/{id}/members':
+    get:
+      tags:
+        - Campaigns
+      summary: List campaign members
+      operationId: listCampaignMembers
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CampaignMemberDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/campaigns/{id}/regenerate-invite':
+    post:
+      tags:
+        - Campaigns
+      summary: Regenerate the campaign invite code
+      operationId: regenerateCampaignInvite
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegenerateInviteResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/campaigns/{id}/members/{userId}':
+    delete:
+      tags:
+        - Campaigns
+      summary: Remove a member from a campaign (DM kick or player self-leave)
+      operationId: removeCampaignMember
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/campaigns/{id}/membership':
+    delete:
+      tags:
+        - Campaigns
+      summary: Leave a campaign as the current member
+      operationId: leaveCampaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
 components:
   schemas:
     AbilityScoresDto:
@@ -2350,6 +2847,140 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    CampaignDetailDto:
+      required:
+        - id
+        - name
+        - description
+        - setting
+        - dungeonMasterUserId
+        - dungeonMasterName
+        - isActive
+        - members
+        - quests
+        - sessionLogs
+        - createdAt
+        - updatedAt
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        setting:
+          type: string
+        dungeonMasterUserId:
+          type: string
+          format: uuid
+        dungeonMasterName:
+          type: string
+        inviteCode:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignMemberDto'
+        quests:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestDto'
+        sessionLogs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionLogDto'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CampaignInvitePreviewDto:
+      required:
+        - campaignId
+        - name
+        - description
+        - setting
+        - dungeonMasterName
+        - memberCount
+      type: object
+      properties:
+        campaignId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        setting:
+          type: string
+        dungeonMasterName:
+          type: string
+        memberCount:
+          type: integer
+          format: int32
+    CampaignListItemDto:
+      required:
+        - id
+        - name
+        - dungeonMasterUserId
+        - memberCount
+        - callerRole
+        - isActive
+        - updatedAt
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        dungeonMasterUserId:
+          type: string
+          format: uuid
+        memberCount:
+          type: integer
+          format: int32
+        callerRole:
+          type: string
+        isActive:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    CampaignMemberDto:
+      required:
+        - userId
+        - userName
+        - memberRole
+        - allowsDmStatEdits
+        - joinedAt
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        memberRole:
+          type: string
+        characterId:
+          type: string
+          format: uuid
+          nullable: true
+        characterName:
+          type: string
+          nullable: true
+        allowsDmStatEdits:
+          type: boolean
+        joinedAt:
+          type: string
+          format: date-time
     ChangeEmailRequest:
       required:
         - newEmail
@@ -2715,6 +3346,16 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    CreateCampaignRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        setting:
+          type: string
+          nullable: true
     CreateCharacterRequest:
       type: object
       properties:
@@ -2908,6 +3549,15 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    JoinCampaignRequest:
+      type: object
+      properties:
+        inviteCode:
+          type: string
+        characterId:
+          type: string
+          format: uuid
+          nullable: true
     LevelUpCharacterRequest:
       type: object
       properties:
@@ -3121,6 +3771,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BookDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfCampaignListItemDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignListItemDto'
         page:
           type: integer
           format: int32
@@ -3380,6 +4058,41 @@ components:
         instance:
           type: string
           nullable: true
+    QuestDto:
+      required:
+        - id
+        - title
+        - description
+        - status
+        - isVisibleToPlayers
+        - createdAt
+        - updatedAt
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        isVisibleToPlayers:
+          type: boolean
+        rewardDescription:
+          type: string
+          nullable: true
+        rewardGoldPieces:
+          type: integer
+          format: int32
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     QuickSearchItemDto:
       required:
         - id
@@ -3459,6 +4172,13 @@ components:
         refreshToken:
           type: string
           nullable: true
+    RegenerateInviteResponse:
+      required:
+        - inviteCode
+      type: object
+      properties:
+        inviteCode:
+          type: string
     RegisterRequest:
       required:
         - email
@@ -3485,6 +4205,34 @@ components:
           type: string
         isProficient:
           type: boolean
+    SessionLogDto:
+      required:
+        - id
+        - sequenceNumber
+        - recap
+        - sessionDate
+        - participantCharacterNames
+        - createdAt
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sequenceNumber:
+          type: integer
+          format: int32
+        recap:
+          type: string
+        sessionDate:
+          type: string
+          format: date
+        participantCharacterNames:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
     SkillEntryDto:
       type: object
       properties:
@@ -3617,6 +4365,18 @@ components:
         used:
           type: integer
           format: int32
+    UpdateCampaignRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        setting:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
     UpdateCharacterMechanicsRequest:
       type: object
       properties:
@@ -3723,3 +4483,4 @@ tags:
   - name: Backgrounds
   - name: Adventures
   - name: Characters
+  - name: Campaigns

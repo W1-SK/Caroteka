@@ -1,3 +1,4 @@
+using Caroteka.Api.Features.Campaigns;
 using Caroteka.Api.Features.Characters;
 using Caroteka.Api.Features.Compendium;
 using Caroteka.Api.Features.Identity;
@@ -29,6 +30,7 @@ builder.Services.AddApiDocumentation();
 builder.Services.AddCompendium();
 builder.Services.AddIdentityModule();
 builder.Services.AddCharactersModule();
+builder.Services.AddCampaignsModule();
 builder.Services.AddApiControllers();
 
 var app = builder.Build();
