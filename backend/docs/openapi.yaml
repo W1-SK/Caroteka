@@ -2612,6 +2612,264 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  '/campaigns/{campaignId}/dm-notes':
+    get:
+      tags:
+        - DmNotes
+      summary: List DM notes visible to the caller
+      operationId: listCampaignDmNotes
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+        - name: pageSize
+          in: query
+          description: 'Items per page (1-100, default 20).'
+          schema:
+            type: integer
+            format: int32
+        - name: sortBy
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+        - name: sortDirection
+          in: query
+          description: 'Sort direction: asc or desc.'
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          description: Alias of sortDirection.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResultOfDmNoteDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    post:
+      tags:
+        - DmNotes
+      summary: Create a DM note for a campaign
+      operationId: createCampaignDmNote
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDmNoteRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/CreateDmNoteRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/CreateDmNoteRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DmNoteDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  '/campaigns/{campaignId}/dm-notes/{noteId}':
+    get:
+      tags:
+        - DmNotes
+      summary: Get a single DM note if visible to the caller
+      operationId: getCampaignDmNote
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DmNoteDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    put:
+      tags:
+        - DmNotes
+      summary: Update a DM note
+      operationId: updateCampaignDmNote
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDmNoteRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDmNoteRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/UpdateDmNoteRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DmNoteDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    delete:
+      tags:
+        - DmNotes
+      summary: Delete a DM note
+      operationId: deleteCampaignDmNote
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
 components:
   schemas:
     AbilityScoresDto:
@@ -3384,6 +3642,19 @@ components:
           type: string
           format: uuid
           nullable: true
+    CreateDmNoteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        visibility:
+          type: string
+        sharedWithUserId:
+          type: string
+          format: uuid
+          nullable: true
     DeathSavesDto:
       type: object
       properties:
@@ -3393,6 +3664,39 @@ components:
         failures:
           type: integer
           format: int32
+    DmNoteDto:
+      required:
+        - id
+        - campaignId
+        - title
+        - content
+        - visibility
+        - createdAt
+        - updatedAt
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        campaignId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        content:
+          type: string
+        visibility:
+          type: string
+        sharedWithUserId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     FeatDto:
       required:
         - id
@@ -3883,6 +4187,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ConditionDto'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    PagedResultOfDmNoteDto:
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DmNoteDto'
         page:
           type: integer
           format: int32
@@ -4417,6 +4749,19 @@ components:
           $ref: '#/components/schemas/InventoryDataDto'
         spellbook:
           $ref: '#/components/schemas/SpellbookDataDto'
+    UpdateDmNoteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        visibility:
+          type: string
+        sharedWithUserId:
+          type: string
+          format: uuid
+          nullable: true
     UpdateHitPointsRequest:
       type: object
       properties:
@@ -4484,3 +4829,4 @@ tags:
   - name: Adventures
   - name: Characters
   - name: Campaigns
+  - name: DmNotes
