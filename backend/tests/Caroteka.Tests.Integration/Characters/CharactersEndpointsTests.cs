@@ -189,6 +189,12 @@ public class CharactersEndpointsTests(PostgresFixture database) : DatabaseTest(d
         }, _cancellationToken);
         unknownItemBlocked.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
 
+        using var nullInventoryItems = await ownerClient.PatchAsJsonAsync($"/api/v1/characters/{charId}/inventory", new
+        {
+            items = (object?)null,
+        }, _cancellationToken);
+        nullInventoryItems.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
         using var validSpells = await ownerClient.PatchAsJsonAsync($"/api/v1/characters/{charId}/spells", new
         {
             spellcastingAbility = "Intelligence",

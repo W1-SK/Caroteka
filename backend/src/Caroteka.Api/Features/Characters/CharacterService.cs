@@ -73,7 +73,10 @@ public sealed class CharacterService(
             ?? throw NotFoundException.For("Character");
 
         Guid? dmUserId = null;
-        if (character.CampaignId is { } campaignId)
+        if (!character.IsPublic
+            && callerUserId is { } uid
+            && character.OwnerUserId != uid
+            && character.CampaignId is { } campaignId)
         {
             dmUserId = await db.Campaigns
                 .AsNoTracking()
@@ -119,15 +122,30 @@ public sealed class CharacterService(
 
         if (request.CampaignId is { } campaignId)
         {
+            var isCampaignActive = await db.Campaigns
+                .AsNoTracking()
+                .AnyAsync(c => c.Id == campaignId && c.IsActive, cancellationToken);
+            if (!isCampaignActive)
+            {
+                throw new DomainException("Characters can only be assigned to an active campaign.");
+            }
+
             var member = await db.CampaignMembers
                 .FirstOrDefaultAsync(m => m.CampaignId == campaignId && m.UserId == callerUserId, cancellationToken)
                 ?? throw new DomainException("Characters can only be assigned to a campaign you belong to.");
 
-            character.AssignToCampaign(campaignId, now);
-            if (member.CharacterId is null && member.MemberRole == Domain.Campaigns.CampaignMemberRole.Player)
+            if (member.MemberRole != Domain.Campaigns.CampaignMemberRole.Player)
             {
-                member.AssignCharacter(character.Id);
+                throw new DomainException("Only campaign players can link a character to a campaign.");
             }
+
+            if (member.CharacterId is not null)
+            {
+                throw new ConflictException("You already have a character assigned to this campaign.");
+            }
+
+            character.AssignToCampaign(campaignId, now);
+            member.AssignCharacter(character.Id);
         }
 
         db.Characters.Add(character);
