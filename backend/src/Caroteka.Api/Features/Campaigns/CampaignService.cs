@@ -197,7 +197,7 @@ public sealed class CampaignService(
     public async Task<CampaignInvitePreviewDto> GetInvitePreviewAsync(string code, CancellationToken cancellationToken)
     {
         var normalizedCode = code.Trim();
-        if (string.IsNullOrWhiteSpace(normalizedCode))
+        if (string.IsNullOrWhiteSpace(normalizedCode) || normalizedCode.Length > Campaign.InviteCodeMaxLength)
         {
             throw NotFoundException.For("Campaign invite");
         }

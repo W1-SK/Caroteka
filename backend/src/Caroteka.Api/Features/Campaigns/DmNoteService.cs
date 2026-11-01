@@ -84,6 +84,11 @@ public sealed class DmNoteService(
             .FirstOrDefaultAsync(c => c.Id == campaignId, cancellationToken)
             ?? throw NotFoundException.For("Campaign");
 
+        if (!accessPolicy.CanViewCampaign(campaign, callerUserId))
+        {
+            throw NotFoundException.For("Campaign");
+        }
+
         var note = await db.DmNotes
             .AsNoTracking()
             .FirstOrDefaultAsync(n => n.Id == noteId && n.CampaignId == campaignId, cancellationToken)
