@@ -1,5 +1,6 @@
 using Caroteka.Api.Infrastructure;
 using Caroteka.Api.Infrastructure.Errors;
+using Caroteka.Api.Infrastructure.OpenApi;
 using Caroteka.Api.Infrastructure.Paging;
 using Caroteka.Api.Infrastructure.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -18,13 +19,14 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
     [EndpointSummary("List characters owned by the current user")]
     [ProducesResponseType<PagedResult<CharacterListItemDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<PagedResult<CharacterListItemDto>> List(
         [FromQuery] CharactersQuery query,
         CancellationToken cancellationToken) =>
         service.ListAsync(RequireUserId(), query, cancellationToken);
 
     [AllowAnonymous]
+    [DocumentedOptionalAuthentication]
     [HttpGet("{id:guid}", Name = "getCharacter")]
     [EndpointSummary("Get character details")]
     [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status200OK, "application/json")]
@@ -37,7 +39,7 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
     [EndpointSummary("Create a new character")]
     [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public async Task<ActionResult<CharacterDetailDto>> Create(
         [FromBody] CreateCharacterRequest request,
         CancellationToken cancellationToken)
@@ -52,7 +54,7 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
     [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<CharacterDetailDto> UpdateProfile(
         Guid id,
         [FromBody] UpdateCharacterProfileRequest request,
@@ -64,7 +66,7 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
     [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<CharacterDetailDto> LevelUp(
         Guid id,
         [FromBody] LevelUpCharacterRequest request,
@@ -77,7 +79,7 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
     [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<CharacterDetailDto> UpdateMechanics(
         Guid id,
         [FromBody] UpdateCharacterMechanicsRequest request,
@@ -90,7 +92,7 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
     [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<CharacterDetailDto> UpdateInventory(
         Guid id,
         [FromBody] InventoryDataDto request,
@@ -103,7 +105,7 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
     [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<CharacterDetailDto> UpdateSpellbook(
         Guid id,
         [FromBody] SpellbookDataDto request,
@@ -115,7 +117,7 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
     [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<CharacterDetailDto> UpdateHitPoints(
         Guid id,
         [FromBody] UpdateHitPointsRequest request,

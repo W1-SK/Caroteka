@@ -19,7 +19,7 @@ public sealed class AdminController(AdminUsers adminUsers, ICurrentUser currentU
     [ProducesResponseType<PagedResult<AdminUserDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<PagedResult<AdminUserDto>> List([FromQuery] AdminUsersQuery query, CancellationToken cancellationToken) =>
         adminUsers.ListAsync(query, cancellationToken);
 
@@ -29,7 +29,7 @@ public sealed class AdminController(AdminUsers adminUsers, ICurrentUser currentU
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public async Task<ActionResult<AdminUserDto>> GrantRole(Guid id, string role, CancellationToken cancellationToken)
     {
         var callerId = currentUser.UserId ?? throw new UnauthorizedException("Invalid user subject.");
@@ -42,7 +42,7 @@ public sealed class AdminController(AdminUsers adminUsers, ICurrentUser currentU
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public async Task<ActionResult<AdminUserDto>> RevokeRole(Guid id, string role, CancellationToken cancellationToken)
     {
         var callerId = currentUser.UserId ?? throw new UnauthorizedException("Invalid user subject.");

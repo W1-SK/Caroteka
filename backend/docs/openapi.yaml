@@ -73,7 +73,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/admin/users/{id}/roles/{role}':
     put:
       tags:
@@ -122,7 +142,21 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     delete:
       tags:
         - Admin
@@ -170,7 +204,21 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   /auth/register:
     post:
       tags:
@@ -207,13 +255,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
         '429':
           description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+      security: [ ]
   /auth/login:
     post:
       tags:
@@ -250,13 +311,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
         '429':
           description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+      security: [ ]
   /auth/refresh:
     post:
       tags:
@@ -310,13 +384,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
         '429':
           description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+      security: [ ]
   /auth/logout:
     post:
       tags:
@@ -361,6 +448,26 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   /auth/me:
     get:
       tags:
@@ -380,6 +487,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   /users/me:
     get:
       tags:
@@ -399,6 +520,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     put:
       tags:
         - Users
@@ -440,7 +575,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   /users/me/password:
     put:
       tags:
@@ -473,13 +628,27 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
         '429':
           description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+      security:
+        - bearerAuth: [ ]
   /users/me/email:
     put:
       tags:
@@ -522,13 +691,27 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
         '429':
           description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+      security:
+        - bearerAuth: [ ]
   /spells:
     get:
       tags:
@@ -622,7 +805,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/spells/{id}':
     get:
       tags:
@@ -649,6 +853,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /search:
     get:
       tags:
@@ -690,7 +909,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /search/filters:
     get:
       tags:
@@ -718,7 +958,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /races:
     get:
       tags:
@@ -788,7 +1049,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/races/{id}':
     get:
       tags:
@@ -815,6 +1097,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /monsters:
     get:
       tags:
@@ -906,7 +1203,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/monsters/{id}':
     get:
       tags:
@@ -933,6 +1251,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /items:
     get:
       tags:
@@ -1011,7 +1344,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/items/{id}':
     get:
       tags:
@@ -1038,6 +1392,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /feats:
     get:
       tags:
@@ -1107,7 +1476,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/feats/{id}':
     get:
       tags:
@@ -1134,6 +1524,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /conditions:
     get:
       tags:
@@ -1203,7 +1608,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/conditions/{id}':
     get:
       tags:
@@ -1230,6 +1656,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /classes:
     get:
       tags:
@@ -1304,7 +1745,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/classes/{id}':
     get:
       tags:
@@ -1331,6 +1793,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /books:
     get:
       tags:
@@ -1400,7 +1877,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/books/{id}':
     get:
       tags:
@@ -1427,6 +1925,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /backgrounds:
     get:
       tags:
@@ -1491,7 +2004,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/backgrounds/{id}':
     get:
       tags:
@@ -1518,6 +2052,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /adventures:
     get:
       tags:
@@ -1594,7 +2143,28 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   '/adventures/{id}':
     get:
       tags:
@@ -1621,6 +2191,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
   /characters:
     get:
       tags:
@@ -1677,7 +2262,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     post:
       tags:
         - Characters
@@ -1713,7 +2318,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/characters/{id}':
     get:
       tags:
@@ -1740,6 +2365,21 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - { }
+        - bearerAuth: [ ]
     put:
       tags:
         - Characters
@@ -1788,7 +2428,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     delete:
       tags:
         - Characters
@@ -1816,6 +2476,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/characters/{id}/level-up':
     post:
       tags:
@@ -1865,7 +2539,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/characters/{id}/mechanics':
     put:
       tags:
@@ -1915,7 +2609,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     patch:
       tags:
         - Characters
@@ -1964,7 +2678,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/characters/{id}/inventory':
     patch:
       tags:
@@ -2014,7 +2748,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/characters/{id}/spells':
     patch:
       tags:
@@ -2064,7 +2818,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/characters/{id}/hit-points':
     patch:
       tags:
@@ -2114,7 +2888,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   /campaigns:
     get:
       tags:
@@ -2171,7 +2965,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     post:
       tags:
         - Campaigns
@@ -2213,7 +3027,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/campaigns/{id}':
     get:
       tags:
@@ -2246,6 +3080,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     put:
       tags:
         - Campaigns
@@ -2300,7 +3148,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     delete:
       tags:
         - Campaigns
@@ -2334,6 +3202,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/campaigns/{id}/player-characters':
     get:
       tags:
@@ -2374,6 +3256,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/campaigns/invite/{code}':
     get:
       tags:
@@ -2401,10 +3297,17 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '429':
           description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security: [ ]
   /campaigns/join:
     post:
       tags:
@@ -2453,13 +3356,27 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
         '429':
           description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/campaigns/{id}/members':
     get:
       tags:
@@ -2494,6 +3411,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/campaigns/{id}/regenerate-invite':
     post:
       tags:
@@ -2532,6 +3463,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/campaigns/{id}/members/{userId}':
     delete:
       tags:
@@ -2577,7 +3522,21 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/campaigns/{id}/membership':
     delete:
       tags:
@@ -2611,7 +3570,21 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/campaigns/{campaignId}/dm-notes':
     get:
       tags:
@@ -2676,7 +3649,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     post:
       tags:
         - DmNotes
@@ -2731,7 +3724,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/campaigns/{campaignId}/dm-notes/{noteId}':
     get:
       tags:
@@ -2770,6 +3783,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     put:
       tags:
         - DmNotes
@@ -2830,7 +3857,27 @@ paths:
           content:
             application/problem+json:
               schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
                 $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
     delete:
       tags:
         - DmNotes
@@ -2870,6 +3917,20 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
 components:
   schemas:
     AbilityScoresDto:
@@ -3737,6 +4798,37 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+    HttpValidationProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        status:
+          type: integer
+          format: int32
+          nullable: true
+        detail:
+          type: string
+          nullable: true
+        instance:
+          type: string
+          nullable: true
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        traceId:
+          type: string
+          description: 'W3C trace id of the request, for matching server logs.'
+        correlationId:
+          type: string
+          description: 'Value of the X-Correlation-Id header, generated when the client sent none.'
     InventoryDataDto:
       type: object
       properties:
@@ -4390,6 +5482,12 @@ components:
         instance:
           type: string
           nullable: true
+        traceId:
+          type: string
+          description: 'W3C trace id of the request, for matching server logs.'
+        correlationId:
+          type: string
+          description: 'Value of the X-Correlation-Id header, generated when the client sent none.'
     QuestDto:
       required:
         - id

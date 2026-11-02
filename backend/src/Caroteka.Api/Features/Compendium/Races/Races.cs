@@ -64,7 +64,7 @@ public sealed class RaceQueries(CompendiumReader reader)
 public sealed class RacesController(RaceQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<RaceDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getRaces")]
     [EndpointSummary("List races")]
     public Task<PagedResult<RaceDto>> List([FromQuery] RaceQuery query, CancellationToken cancellationToken) =>

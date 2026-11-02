@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Caroteka.Tests.Integration.Infrastructure;
 
 namespace Caroteka.Tests.Integration.OpenApi;
@@ -30,6 +31,55 @@ public class OpenApiSnapshotTests
             expected,
             $"The API contract changed. If intended, regenerate backend/docs/openapi.yaml with " +
             $"`{UpdateVariable}=1 dotnet test --solution backend/Caroteka.slnx` and record the change in FRONTEND_CHANGES.md.");
+    }
+
+    [Fact]
+    public async Task Every_operation_declares_security_and_shared_error_responses()
+    {
+        using var factory = new CarotekaApiFactory().WithSetting("ApiDocs:Enabled", "true");
+        var json = await factory.CreateClient().GetStringAsync("/openapi/v1.json", _cancellationToken);
+        var paths = JsonNode.Parse(json)!["paths"]!.AsObject();
+
+        string[] anonymous = ["POST /auth/register", "POST /auth/login", "POST /auth/refresh", "GET /campaigns/invite/{code}"];
+        string[] optionalBearer = ["GET /characters/{id}", "GET /search", "GET /spells", "GET /spells/{id}"];
+
+        foreach (var (path, item) in paths)
+        {
+            foreach (var (method, operation) in item!.AsObject())
+            {
+                var name = $"{method.ToUpperInvariant()} {path}";
+                var security = operation!["security"].ShouldNotBeNull(name).AsArray();
+                var responses = operation["responses"]!.AsObject();
+
+                responses.ContainsKey("429").ShouldBeTrue(name);
+                responses["429"]!["headers"]?["Retry-After"].ShouldNotBeNull(name);
+                if (operation["requestBody"] is not null)
+                {
+                    responses.ContainsKey("400").ShouldBeTrue(name);
+                }
+
+                if (anonymous.Contains(name))
+                {
+                    security.Count.ShouldBe(0, name);
+                    continue;
+                }
+
+                // Optional bearer is an empty requirement next to bearerAuth; everything else requires the token.
+                var optional = security.Count == 2 && security[0]!.AsObject().Count == 0;
+                if (optionalBearer.Contains(name))
+                {
+                    optional.ShouldBeTrue(name);
+                }
+
+                security[^1]!.AsObject().ContainsKey("bearerAuth").ShouldBeTrue(name);
+                if (!optional)
+                {
+                    security.Count.ShouldBe(1, name);
+                    responses.ContainsKey("401").ShouldBeTrue(name);
+                }
+
+            }
+        }
     }
 
     [Fact]

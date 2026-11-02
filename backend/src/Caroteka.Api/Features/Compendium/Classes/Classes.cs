@@ -87,7 +87,7 @@ public sealed class ClassQueries(CompendiumReader reader)
 public sealed class ClassesController(ClassQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<ClassDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getClasses")]
     [EndpointSummary("List classes")]
     public Task<PagedResult<ClassDto>> List([FromQuery] ClassQuery query, CancellationToken cancellationToken) =>

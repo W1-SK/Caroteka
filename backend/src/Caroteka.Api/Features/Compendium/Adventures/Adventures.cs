@@ -102,7 +102,7 @@ public sealed class AdventureQueries(CompendiumReader reader)
 public sealed class AdventuresController(AdventureQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<AdventureDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getAdventures")]
     [EndpointSummary("List adventures")]
     public Task<PagedResult<AdventureDto>> List([FromQuery] AdventureQuery query, CancellationToken cancellationToken) =>

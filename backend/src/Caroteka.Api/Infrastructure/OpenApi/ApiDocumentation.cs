@@ -32,6 +32,7 @@ public static class ApiDocumentation
                 && (description.GroupName is null || description.GroupName == DocumentName);
             options.AddDocumentTransformer(DescribeDocument);
             options.AddOperationTransformer(DescribeQueryParameters);
+            options.AddOperationTransformer(ResponseConventions.ApplyAsync);
         });
 
         // Schema generation reads these options; numbers are numbers, not "integer or numeric string".
@@ -161,6 +162,8 @@ public static class ApiDocumentation
         }
 
         document.Paths = paths;
+
+        ResponseConventions.DescribeProblemExtensions(document);
 
         return Task.CompletedTask;
     }

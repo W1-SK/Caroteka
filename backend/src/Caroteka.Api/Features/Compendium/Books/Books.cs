@@ -76,7 +76,7 @@ public sealed class BookQueries(CompendiumReader reader)
 public sealed class BooksController(BookQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<BookDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getBooks")]
     [EndpointSummary("List source books")]
     public Task<PagedResult<BookDto>> List([FromQuery] BookQuery query, CancellationToken cancellationToken) =>

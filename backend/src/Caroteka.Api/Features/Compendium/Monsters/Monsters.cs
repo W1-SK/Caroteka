@@ -164,7 +164,7 @@ public sealed class MonsterQueries(CompendiumReader reader)
 public sealed class MonstersController(MonsterQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<MonsterDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getMonsters")]
     [EndpointSummary("List and search monsters")]
     public Task<PagedResult<MonsterDto>> List([FromQuery] MonsterQuery query, CancellationToken cancellationToken) =>

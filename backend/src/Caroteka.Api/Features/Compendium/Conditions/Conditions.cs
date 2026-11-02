@@ -65,7 +65,7 @@ public sealed class ConditionQueries(CompendiumReader reader)
 public sealed class ConditionsController(ConditionQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<ConditionDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getConditions")]
     [EndpointSummary("List conditions and diseases")]
     public Task<PagedResult<ConditionDto>> List([FromQuery] ConditionQuery query, CancellationToken cancellationToken) =>

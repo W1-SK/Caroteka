@@ -111,7 +111,7 @@ public sealed class SearchController(QuickSearch search) : CompendiumController
     [HttpGet(Name = "quickSearch")]
     [EndpointSummary("Quick search across all compendium collections")]
     [ProducesResponseType<IReadOnlyList<QuickSearchItemDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public Task<IReadOnlyList<QuickSearchItemDto>> Search([FromQuery] QuickSearchQuery query, CancellationToken cancellationToken) =>
         search.SearchAsync(query, cancellationToken);
 }

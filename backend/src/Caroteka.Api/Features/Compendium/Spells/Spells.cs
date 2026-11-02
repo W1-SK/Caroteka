@@ -151,7 +151,7 @@ public sealed class SpellQueries(CompendiumReader reader)
 public sealed class SpellsController(SpellQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<SpellDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getSpells")]
     [EndpointSummary("List and search spells")]
     public Task<PagedResult<SpellDto>> List([FromQuery] SpellQuery query, CancellationToken cancellationToken) =>

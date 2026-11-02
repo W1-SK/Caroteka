@@ -63,7 +63,7 @@ public sealed class FeatQueries(CompendiumReader reader)
 public sealed class FeatsController(FeatQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<FeatDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getFeats")]
     [EndpointSummary("List feats")]
     public Task<PagedResult<FeatDto>> List([FromQuery] FeatQuery query, CancellationToken cancellationToken) =>

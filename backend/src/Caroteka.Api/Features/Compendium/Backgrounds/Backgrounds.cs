@@ -50,7 +50,7 @@ public sealed class BackgroundQueries(CompendiumReader reader)
 public sealed class BackgroundsController(BackgroundQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<BackgroundDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getBackgrounds")]
     [EndpointSummary("List backgrounds")]
     public Task<PagedResult<BackgroundDto>> List([FromQuery] BackgroundQuery query, CancellationToken cancellationToken) =>

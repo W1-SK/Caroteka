@@ -10,3 +10,8 @@ public sealed class DocumentedValuesAttribute(params string[] values) : Attribut
 {
     public IReadOnlyList<string> Values { get; } = values;
 }
+
+// Marks an anonymous endpoint whose response depends on the caller when a bearer token is sent
+// (own private characters, own homebrew); the document lists the token as optional.
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public sealed class DocumentedOptionalAuthenticationAttribute : Attribute;

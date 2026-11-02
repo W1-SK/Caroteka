@@ -108,7 +108,7 @@ public sealed class ItemQueries(CompendiumReader reader)
 public sealed class ItemsController(ItemQueries queries) : CompendiumController
 {
     [ProducesResponseType<PagedResult<ItemDto>>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [HttpGet(Name = "getItems")]
     [EndpointSummary("List and search items")]
     public Task<PagedResult<ItemDto>> List([FromQuery] ItemQuery query, CancellationToken cancellationToken) =>

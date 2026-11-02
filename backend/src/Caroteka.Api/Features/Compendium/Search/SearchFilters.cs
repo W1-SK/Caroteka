@@ -167,7 +167,7 @@ public sealed class SearchFiltersController(SearchFilters filters) : CompendiumC
     [EndpointSummary("Values and labels for the compendium filters")]
     [OutputCache(PolicyName = CompendiumCaching.FiltersPolicy)]
     [ProducesResponseType<CompendiumFilterMetadataDto>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public async Task<CompendiumFilterMetadataDto> Get([FromQuery] SearchFiltersQuery query, CancellationToken cancellationToken)
     {
         var result = await filters.GetAsync(query, cancellationToken);
