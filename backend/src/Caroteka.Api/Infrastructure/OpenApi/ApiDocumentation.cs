@@ -164,6 +164,7 @@ public static class ApiDocumentation
         document.Paths = paths;
 
         ResponseConventions.DescribeProblemExtensions(document);
+        DeprecatedProperties.Apply(document);
 
         return Task.CompletedTask;
     }

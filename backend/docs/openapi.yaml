@@ -4417,12 +4417,20 @@ components:
           type: integer
           format: int32
         stats:
-          $ref: '#/components/schemas/AbilityScoresDto'
+          allOf:
+            - $ref: '#/components/schemas/AbilityScoresDto'
+          description: Deprecated alias for AbilityScores; scheduled for removal in Milestone 4.
+          deprecated: true
         spells:
-          $ref: '#/components/schemas/SpellbookDataDto'
+          allOf:
+            - $ref: '#/components/schemas/SpellbookDataDto'
+          description: Deprecated alias for Spellbook; scheduled for removal in Milestone 4.
+          deprecated: true
         subclassName:
           type: string
+          description: Deprecated alias for Subclass; scheduled for removal in Milestone 4.
           nullable: true
+          deprecated: true
         createdAt:
           type: string
           format: date-time
@@ -4861,6 +4869,8 @@ components:
           type: string
         itemName:
           type: string
+          description: Deprecated alias for Name; scheduled for removal in Milestone 4.
+          deprecated: true
         quantity:
           type: integer
           format: int32
@@ -4869,7 +4879,9 @@ components:
           format: double
         weight:
           type: number
+          description: Deprecated alias for WeightPerUnit; scheduled for removal in Milestone 4.
           format: double
+          deprecated: true
         isEquipped:
           type: boolean
         isAttuned:
@@ -4883,7 +4895,9 @@ components:
           nullable: true
         notes:
           type: string
+          description: Deprecated alias for Description; scheduled for removal in Milestone 4.
           nullable: true
+          deprecated: true
     ItemDto:
       required:
         - itemType

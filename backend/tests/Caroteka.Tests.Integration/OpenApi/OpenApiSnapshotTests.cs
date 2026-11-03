@@ -83,6 +83,22 @@ public class OpenApiSnapshotTests
     }
 
     [Fact]
+    public async Task Obsolete_dto_aliases_are_marked_deprecated()
+    {
+        using var factory = new CarotekaApiFactory().WithSetting("ApiDocs:Enabled", "true");
+        var json = await factory.CreateClient().GetStringAsync("/openapi/v1.json", _cancellationToken);
+        var schemas = JsonNode.Parse(json)!["components"]!["schemas"]!;
+
+        foreach (var alias in new[] { "stats", "spells", "subclassName" })
+        {
+            schemas["CharacterDetailDto"]!["properties"]![alias]!["deprecated"]!.GetValue<bool>().ShouldBeTrue(alias);
+        }
+
+        schemas["CharacterDetailDto"]!["properties"]!["abilityScores"]!["deprecated"].ShouldBeNull();
+        schemas["InventoryItemDto"]!["properties"]!["itemName"]!["deprecated"]!.GetValue<bool>().ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Test_only_endpoints_appear_only_when_registered()
     {
         using var production = new CarotekaApiFactory().WithSetting("ApiDocs:Enabled", "true");
