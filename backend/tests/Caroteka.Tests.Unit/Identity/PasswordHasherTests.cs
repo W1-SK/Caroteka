@@ -41,7 +41,7 @@ public sealed class PasswordHasherTests : IDisposable
     [InlineData("$argon2i$v=19$m=1024,t=1,p=1$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaA")]
     [InlineData("$argon2id$v=18$m=1024,t=1,p=1$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaA")]
     [InlineData("$argon2id$v=19$m=1024,t=1,p=1$bad*base64$aGFzaGhhc2hoYXNoaGFzaA")]
-    public async Task Malformed_or_legacy_hashes_fail_verification_and_request_rehash(string invalidHash)
+    public async Task Malformed_or_unsupported_hashes_fail_verification_and_request_rehash(string invalidHash)
     {
         (await _hasher.VerifyAsync("CorrectHorseBattery99!", invalidHash, TestContext.Current.CancellationToken)).ShouldBeFalse();
         _hasher.NeedsRehash(invalidHash).ShouldBeTrue();
