@@ -57,7 +57,7 @@ public class UsersEndpointsTests(PostgresFixture database) : DatabaseTest(databa
             currentPassword = "WrongPassword123!",
             newPassword = "NewStrongPassword99!",
         }, _cancellationToken);
-        wrongCurrent.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        wrongCurrent.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
 
         using var samePassword = await client.PutAsJsonAsync("/api/v1/users/me/password", new
         {
@@ -110,7 +110,7 @@ public class UsersEndpointsTests(PostgresFixture database) : DatabaseTest(databa
             newEmail = "bilbo.new@caroteka.test",
             currentPassword = "WrongPassword123!",
         }, _cancellationToken);
-        wrongPassword.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        wrongPassword.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
 
         using var duplicate = await client.PutAsJsonAsync("/api/v1/users/me/email", new
         {

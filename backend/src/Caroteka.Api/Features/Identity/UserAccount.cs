@@ -109,7 +109,8 @@ public sealed class ChangePassword(ApplicationDbContext db, PasswordHasher passw
 
         if (!await passwordHasher.VerifyAsync(request.CurrentPassword, user.PasswordHash, cancellationToken))
         {
-            throw new UnauthorizedException("Current password is incorrect.");
+            // 422, not 401: a 401 here would make clients refresh the session and retry instead of showing the error.
+            throw new DomainException("Current password is incorrect.");
         }
 
         if (await passwordHasher.VerifyAsync(request.NewPassword, user.PasswordHash, cancellationToken))
@@ -146,7 +147,8 @@ public sealed class ChangeEmail(ApplicationDbContext db, PasswordHasher password
 
         if (!await passwordHasher.VerifyAsync(request.CurrentPassword, user.PasswordHash, cancellationToken))
         {
-            throw new UnauthorizedException("Current password is incorrect.");
+            // 422, not 401: a 401 here would make clients refresh the session and retry instead of showing the error.
+            throw new DomainException("Current password is incorrect.");
         }
 
         user.ChangeEmail(request.NewEmail);
