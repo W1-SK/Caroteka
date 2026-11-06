@@ -431,6 +431,7 @@ public sealed class CampaignService(
         var userNames = await db.Users
             .AsNoTracking()
             .Where(u => userIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.UserName })
             .ToDictionaryAsync(u => u.Id, u => u.UserName, cancellationToken);
 
         var characterIds = members
@@ -444,6 +445,7 @@ public sealed class CampaignService(
             : await db.Characters
                 .AsNoTracking()
                 .Where(c => characterIds.Contains(c.Id))
+                .Select(c => new { c.Id, c.Name })
                 .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
         return members
