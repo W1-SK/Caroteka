@@ -122,17 +122,14 @@ public sealed class CharacterService(
 
         if (request.CampaignId is { } campaignId)
         {
-            var isCampaignActive = await db.Campaigns
-                .AsNoTracking()
-                .AnyAsync(c => c.Id == campaignId && c.IsActive, cancellationToken);
-            if (!isCampaignActive)
-            {
-                throw new DomainException("Characters can only be assigned to an active campaign.");
-            }
-
+            // One message for missing, inactive and foreign campaigns, so the response does not reveal which ids exist.
             var member = await db.CampaignMembers
-                .FirstOrDefaultAsync(m => m.CampaignId == campaignId && m.UserId == callerUserId, cancellationToken)
-                ?? throw new DomainException("Characters can only be assigned to a campaign you belong to.");
+                .FirstOrDefaultAsync(
+                    m => m.CampaignId == campaignId
+                        && m.UserId == callerUserId
+                        && db.Campaigns.Any(c => c.Id == campaignId && c.IsActive),
+                    cancellationToken)
+                ?? throw new DomainException("Characters can only be assigned to an active campaign you belong to.");
 
             if (member.MemberRole != Domain.Campaigns.CampaignMemberRole.Player)
             {

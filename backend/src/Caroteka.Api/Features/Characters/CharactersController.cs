@@ -39,6 +39,7 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
     [EndpointSummary("Create a new character")]
     [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public async Task<ActionResult<CharacterDetailDto>> Create(
         [FromBody] CreateCharacterRequest request,
