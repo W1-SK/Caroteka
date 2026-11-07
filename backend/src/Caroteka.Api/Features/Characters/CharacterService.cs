@@ -204,6 +204,7 @@ public sealed class CharacterService(
             request.Initiative,
             request.Speed,
             request.HitDice,
+            null,
             timeProvider.GetUtcNow());
         await db.SaveChangesAsync(cancellationToken);
         return CharacterMapping.ToDetailDto(character);

@@ -92,6 +92,59 @@ public class CharacterTests
     }
 
     [Fact]
+    public void HitDiceUsed_starts_at_zero_and_is_bounded_by_level()
+    {
+        var character = CreateSampleCharacter();
+        character.HitDiceUsed.ShouldBe(0);
+
+        character.SetHitDiceUsed(1, Now.AddMinutes(1));
+        character.HitDiceUsed.ShouldBe(1);
+
+        Should.Throw<DomainException>(() => character.SetHitDiceUsed(2, Now.AddMinutes(2)));
+        Should.Throw<DomainException>(() => character.SetHitDiceUsed(-1, Now.AddMinutes(2)));
+        character.HitDiceUsed.ShouldBe(1);
+
+        character.LevelUp(6, Now.AddMinutes(3));
+        character.HitDiceUsed.ShouldBe(1);
+        character.SetHitDiceUsed(2, Now.AddMinutes(4));
+        character.HitDiceUsed.ShouldBe(2);
+    }
+
+    [Fact]
+    public void UpdateMechanics_keeps_hit_dice_used_when_null_and_validates_without_partial_changes()
+    {
+        var character = CreateSampleCharacter();
+        character.LevelUp(6, Now.AddMinutes(1));
+        character.UpdateMechanics(300, 14, 2, 30, "2d6", 2, Now.AddMinutes(2));
+        character.HitDiceUsed.ShouldBe(2);
+
+        character.UpdateMechanics(400, 15, 2, 30, "2d6", null, Now.AddMinutes(3));
+        character.HitDiceUsed.ShouldBe(2);
+        character.ExperiencePoints.ShouldBe(400);
+
+        Should.Throw<DomainException>(() => character.UpdateMechanics(900, 18, 2, 30, "2d6", 3, Now.AddMinutes(4)));
+        character.ExperiencePoints.ShouldBe(400);
+        character.ArmorClass.ShouldBe(15);
+        character.HitDiceUsed.ShouldBe(2);
+    }
+
+    [Fact]
+    public void SetAbilityScores_replaces_all_scores_or_none()
+    {
+        var character = CreateSampleCharacter();
+
+        character.SetAbilityScores(16, 14, 13, 12, 10, 8, Now.AddMinutes(1));
+        character.AbilityScores.Strength.ShouldBe(16);
+        character.AbilityScores.Charisma.ShouldBe(8);
+        character.UpdatedAt.ShouldBe(Now.AddMinutes(1));
+
+        Should.Throw<DomainException>(() => character.SetAbilityScores(20, 20, 20, 20, 20, 31, Now.AddMinutes(2)));
+        character.AbilityScores.Strength.ShouldBe(16);
+        character.AbilityScores.Charisma.ShouldBe(8);
+        character.UpdatedAt.ShouldBe(Now.AddMinutes(1));
+    }
+
+    [Fact]
     public void ApplyDamage_absorbs_temporary_hp_before_current_hp_and_resets_death_saves_at_zero()
     {
         var character = CreateSampleCharacter(maxHp: 10);

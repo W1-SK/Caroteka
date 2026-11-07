@@ -55,6 +55,8 @@ public sealed class Character
 
     public string HitDice { get; private set; } = "1d8";
 
+    public int HitDiceUsed { get; private set; }
+
     public AbilityScores AbilityScores { get; private set; } = new();
 
     public DeathSaves DeathSaves { get; private set; } = new();
@@ -119,6 +121,7 @@ public sealed class Character
             Initiative = abilityScores.DexterityModifier,
             Speed = 30,
             HitDice = "1d8",
+            HitDiceUsed = 0,
             IsPublic = false,
             SheetData = new CharacterSheetData(),
             Inventory = new InventoryData(),
@@ -207,6 +210,7 @@ public sealed class Character
         int initiative,
         int speedFeet,
         string? hitDice,
+        int? hitDiceUsed,
         DateTimeOffset updatedAt)
     {
         if (experiencePoints < 0)
@@ -224,11 +228,41 @@ public sealed class Character
             throw new DomainException("Speed cannot be negative.");
         }
 
+        var normalizedHitDice = ValidateOptionalText(hitDice, "Hit dice", HitDiceMaxLength);
+        var normalizedHitDiceUsed = hitDiceUsed is { } used ? ValidateHitDiceUsed(used) : HitDiceUsed;
+
         ExperiencePoints = experiencePoints;
         ArmorClass = armorClass;
         Initiative = initiative;
         Speed = speedFeet;
-        HitDice = ValidateOptionalText(hitDice, "Hit dice", HitDiceMaxLength);
+        HitDice = normalizedHitDice;
+        HitDiceUsed = normalizedHitDiceUsed;
+        UpdatedAt = updatedAt;
+    }
+
+    public void SetHitDiceUsed(int hitDiceUsed, DateTimeOffset updatedAt)
+    {
+        HitDiceUsed = ValidateHitDiceUsed(hitDiceUsed);
+        UpdatedAt = updatedAt;
+    }
+
+    public void SetAbilityScores(
+        int strength,
+        int dexterity,
+        int constitution,
+        int intelligence,
+        int wisdom,
+        int charisma,
+        DateTimeOffset updatedAt)
+    {
+        // Validate all six before touching the tracked owned instance so a rejected update leaves it intact.
+        var validated = new AbilityScores(strength, dexterity, constitution, intelligence, wisdom, charisma);
+        AbilityScores.SetStrength(validated.Strength);
+        AbilityScores.SetDexterity(validated.Dexterity);
+        AbilityScores.SetConstitution(validated.Constitution);
+        AbilityScores.SetIntelligence(validated.Intelligence);
+        AbilityScores.SetWisdom(validated.Wisdom);
+        AbilityScores.SetCharisma(validated.Charisma);
         UpdatedAt = updatedAt;
     }
 
@@ -325,6 +359,16 @@ public sealed class Character
     {
         Spellbook = spellbook ?? throw new ArgumentNullException(nameof(spellbook));
         UpdatedAt = updatedAt;
+    }
+
+    private int ValidateHitDiceUsed(int hitDiceUsed)
+    {
+        if (hitDiceUsed < 0 || hitDiceUsed > Level)
+        {
+            throw new DomainException($"Hit dice used must be between 0 and the character level ({Level}).");
+        }
+
+        return hitDiceUsed;
     }
 
     private static string ValidateRequiredText(string? value, string field, int maxLength)
