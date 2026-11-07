@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.OpenApi;
 
 namespace Caroteka.Api.Infrastructure.OpenApi;
@@ -8,10 +9,11 @@ namespace Caroteka.Api.Infrastructure.OpenApi;
 // because referenced property types only become $ref after schema transformers have run.
 internal static class DeprecatedProperties
 {
-    private static readonly Lazy<IReadOnlyDictionary<string, Type>> DtoTypes = new(() =>
+    // Component schemas are keyed by simple type name; types sharing a name are all checked against that schema.
+    private static readonly Lazy<ILookup<string, Type>> DtoTypes = new(() =>
         typeof(DeprecatedProperties).Assembly.GetTypes()
             .Where(type => type.IsPublic && type.GetProperties().Any(property => property.IsDefined(typeof(ObsoleteAttribute))))
-            .ToDictionary(type => type.Name));
+            .ToLookup(type => type.Name));
 
     public static void Apply(OpenApiDocument document)
     {
@@ -20,16 +22,17 @@ internal static class DeprecatedProperties
             return;
         }
 
-        foreach (var (name, type) in DtoTypes.Value)
+        foreach (var types in DtoTypes.Value)
         {
-            if (!schemas.TryGetValue(name, out var schema) || schema is not OpenApiSchema { Properties: { } properties })
+            if (!schemas.TryGetValue(types.Key, out var schema) || schema is not OpenApiSchema { Properties: { } properties })
             {
                 continue;
             }
 
-            foreach (var property in type.GetProperties())
+            foreach (var property in types.SelectMany(type => type.GetProperties()))
             {
-                var key = JsonNamingPolicy.CamelCase.ConvertName(property.Name);
+                var key = property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name
+                    ?? JsonNamingPolicy.CamelCase.ConvertName(property.Name);
                 if (property.GetCustomAttribute<ObsoleteAttribute>() is not { } obsolete
                     || !properties.TryGetValue(key, out var propertySchema))
                 {
