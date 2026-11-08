@@ -319,6 +319,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("hit_dice");
 
+                    b.Property<int>("HitDiceUsed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("hit_dice_used");
+
                     b.Property<int>("Initiative")
                         .HasColumnType("integer")
                         .HasColumnName("initiative");
@@ -407,6 +413,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_characters_current_hp", "current_hit_points >= 0 AND current_hit_points <= max_hit_points");
 
                             t.HasCheckConstraint("ck_characters_death_saves", "death_save_successes BETWEEN 0 AND 3 AND death_save_failures BETWEEN 0 AND 3");
+
+                            t.HasCheckConstraint("ck_characters_hit_dice_used", "hit_dice_used BETWEEN 0 AND level");
 
                             t.HasCheckConstraint("ck_characters_level", "level BETWEEN 1 AND 20");
 

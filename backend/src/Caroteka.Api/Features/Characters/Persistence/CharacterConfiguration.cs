@@ -20,6 +20,7 @@ internal sealed class CharacterConfiguration : IEntityTypeConfiguration<Characte
             table.HasCheckConstraint("ck_characters_xp", "experience_points >= 0");
             table.HasCheckConstraint("ck_characters_ac", "armor_class >= 0");
             table.HasCheckConstraint("ck_characters_speed", "speed >= 0");
+            table.HasCheckConstraint("ck_characters_hit_dice_used", "hit_dice_used BETWEEN 0 AND level");
             table.HasCheckConstraint(
                 "ck_characters_ability_scores",
                 $"strength BETWEEN {AbilityScores.MinScore} AND {AbilityScores.MaxScore} " +
@@ -45,6 +46,7 @@ internal sealed class CharacterConfiguration : IEntityTypeConfiguration<Characte
         builder.Property(c => c.Background).HasMaxLength(Character.BackgroundMaxLength);
         builder.Property(c => c.Alignment).HasMaxLength(Character.AlignmentMaxLength);
         builder.Property(c => c.HitDice).HasMaxLength(Character.HitDiceMaxLength);
+        builder.Property(c => c.HitDiceUsed).HasDefaultValue(0);
 
         builder.OwnsOne(c => c.AbilityScores, scores =>
         {

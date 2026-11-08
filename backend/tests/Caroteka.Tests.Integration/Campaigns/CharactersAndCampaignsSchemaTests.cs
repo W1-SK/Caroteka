@@ -39,6 +39,46 @@ public class CharactersAndCampaignsSchemaTests(PostgresFixture database) : Datab
         ex.ConstraintName.ShouldBe("ck_characters_level");
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(3)]
+    public async Task Character_hit_dice_used_must_stay_between_zero_and_level(int hitDiceUsed)
+    {
+        var userId = await SeedUserAsync($"hitdice{hitDiceUsed + 1}@caroteka.test", $"hitdice{hitDiceUsed + 1}");
+
+        await using var connection = await OpenAsync();
+        await using var defaulted = new NpgsqlCommand(
+            """
+            INSERT INTO characters (id, owner_user_id, name, class_name, race_name, background, alignment,
+                level, experience_points, current_hit_points, max_hit_points, temporary_hit_points,
+                armor_class, initiative, speed, hit_dice, strength, dexterity, constitution,
+                intelligence, wisdom, charisma, death_save_successes, death_save_failures,
+                is_public, sheet_data, inventory, spellbook, created_at, updated_at)
+            VALUES (gen_random_uuid(), @owner, 'Dice', 'Fighter', 'Human', '', '',
+                2, 0, 10, 10, 0, 10, 0, 30, '2d10', 10, 10, 10, 10, 10, 10, 0, 0,
+                false, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, now(), now())
+            RETURNING id, hit_dice_used
+            """,
+            connection);
+        defaulted.Parameters.AddWithValue("owner", userId);
+
+        Guid id;
+        await using (var reader = await defaulted.ExecuteReaderAsync(_cancellationToken))
+        {
+            (await reader.ReadAsync(_cancellationToken)).ShouldBeTrue();
+            id = reader.GetGuid(0);
+            reader.GetInt32(1).ShouldBe(0);
+        }
+
+        await using var invalid = new NpgsqlCommand("UPDATE characters SET hit_dice_used = @used WHERE id = @id", connection);
+        invalid.Parameters.AddWithValue("used", hitDiceUsed);
+        invalid.Parameters.AddWithValue("id", id);
+
+        var ex = await Should.ThrowAsync<PostgresException>(() => invalid.ExecuteNonQueryAsync(_cancellationToken));
+        ex.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        ex.ConstraintName.ShouldBe("ck_characters_hit_dice_used");
+    }
+
     [Fact]
     public async Task Deleting_character_sets_campaign_member_character_id_to_null()
     {
