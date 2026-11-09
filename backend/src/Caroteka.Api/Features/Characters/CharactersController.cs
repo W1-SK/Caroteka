@@ -87,6 +87,18 @@ public sealed class CharactersController(CharacterService service, ICurrentUser 
         CancellationToken cancellationToken) =>
         service.UpdateMechanicsAsync(id, RequireUserId(), request, cancellationToken);
 
+    [HttpPut("{id:guid}/ability-scores", Name = "updateCharacterAbilityScores")]
+    [EndpointSummary("Replace all six ability scores of a character")]
+    [ProducesResponseType<CharacterDetailDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    public Task<CharacterDetailDto> UpdateAbilityScores(
+        Guid id,
+        [FromBody] AbilityScoresDto request,
+        CancellationToken cancellationToken) =>
+        service.UpdateAbilityScoresAsync(id, RequireUserId(), request, cancellationToken);
+
     [RequestSizeLimit(PayloadLimitBytes)]
     [HttpPatch("{id:guid}/inventory", Name = "updateCharacterInventory")]
     [EndpointSummary("Update character inventory and currency")]

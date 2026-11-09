@@ -238,6 +238,8 @@ public sealed record CharacterDetailDto
 
     public required string HitDice { get; init; }
 
+    public required int HitDiceUsed { get; init; }
+
     public required AbilityScoresDto AbilityScores { get; init; }
 
     public required DeathSavesDto DeathSaves { get; init; }
@@ -326,6 +328,9 @@ public sealed record UpdateCharacterMechanicsRequest
     public int Speed { get; init; }
 
     public string HitDice { get; init; } = string.Empty;
+
+    // Optional so clients that predate the field keep working; null leaves the stored value unchanged.
+    public int? HitDiceUsed { get; init; }
 }
 
 public sealed record UpdateHitPointsRequest
@@ -360,6 +365,7 @@ internal static class CharacterMapping
         Initiative = character.Initiative,
         Speed = character.Speed,
         HitDice = character.HitDice,
+        HitDiceUsed = character.HitDiceUsed,
         IsPublic = character.IsPublic,
         ProficiencyBonus = character.ProficiencyBonus,
         CreatedAt = character.CreatedAt,

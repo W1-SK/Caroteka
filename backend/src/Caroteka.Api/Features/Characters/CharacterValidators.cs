@@ -201,6 +201,7 @@ public sealed class UpdateCharacterMechanicsRequestValidator : AbstractValidator
         RuleFor(r => r.Initiative).InclusiveBetween(-10, 20);
         RuleFor(r => r.Speed).InclusiveBetween(0, 300);
         RuleFor(r => r.HitDice).MaximumLength(Character.HitDiceMaxLength);
+        RuleFor(r => r.HitDiceUsed).InclusiveBetween(0, Character.MaxLevel).When(r => r.HitDiceUsed.HasValue);
     }
 }
 

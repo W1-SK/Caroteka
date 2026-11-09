@@ -204,7 +204,26 @@ public sealed class CharacterService(
             request.Initiative,
             request.Speed,
             request.HitDice,
-            null,
+            request.HitDiceUsed,
+            timeProvider.GetUtcNow());
+        await db.SaveChangesAsync(cancellationToken);
+        return CharacterMapping.ToDetailDto(character);
+    }
+
+    public async Task<CharacterDetailDto> UpdateAbilityScoresAsync(
+        Guid id,
+        Guid callerUserId,
+        AbilityScoresDto request,
+        CancellationToken cancellationToken)
+    {
+        var character = await GetOwnedCharacterAsync(id, callerUserId, cancellationToken);
+        character.SetAbilityScores(
+            request.Strength,
+            request.Dexterity,
+            request.Constitution,
+            request.Intelligence,
+            request.Wisdom,
+            request.Charisma,
             timeProvider.GetUtcNow());
         await db.SaveChangesAsync(cancellationToken);
         return CharacterMapping.ToDetailDto(character);

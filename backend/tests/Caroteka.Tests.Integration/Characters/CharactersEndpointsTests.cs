@@ -140,6 +140,117 @@ public class CharactersEndpointsTests(PostgresFixture database) : DatabaseTest(d
     }
 
     [Fact]
+    public async Task Ability_scores_endpoint_is_owner_only_and_validates_range()
+    {
+        using var factory = Database.CreateFactory();
+        using var ownerClient = CreateHttpsClient(factory);
+        using var otherClient = CreateHttpsClient(factory);
+
+        var (ownerJwt, _) = await RegisterAsync(ownerClient, "scores@caroteka.test", "Scores_1");
+        var (otherJwt, _) = await RegisterAsync(otherClient, "scores-thief@caroteka.test", "ScoresThief_1");
+        ownerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerJwt);
+        otherClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", otherJwt);
+
+        var id = await CreateBasicCharacterAsync(ownerClient, "Scores");
+        var scores = new { strength = 16, dexterity = 12, constitution = 16, intelligence = 10, wisdom = 14, charisma = 8 };
+
+        using var updated = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{id}/ability-scores", scores, _cancellationToken);
+        updated.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var dto = await updated.Content.ReadFromJsonAsync<CharacterDetailDto>(_cancellationToken);
+        dto!.AbilityScores.Strength.ShouldBe(16);
+        dto.AbilityScores.Wisdom.ShouldBe(14);
+        dto.AbilityScores.Charisma.ShouldBe(8);
+
+        using var tooHigh = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{id}/ability-scores",
+            scores with { strength = 31 }, _cancellationToken);
+        tooHigh.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        var problem = await JsonDocument.ParseAsync(await tooHigh.Content.ReadAsStreamAsync(_cancellationToken), cancellationToken: _cancellationToken);
+        problem.RootElement.GetProperty("errors").TryGetProperty("strength", out _).ShouldBeTrue();
+
+        using var missing = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{id}/ability-scores",
+            new { strength = 10 }, _cancellationToken);
+        missing.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        using var foreign = await otherClient.PutAsJsonAsync($"/api/v1/characters/{id}/ability-scores", scores, _cancellationToken);
+        foreign.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        using var unknown = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{Guid.CreateVersion7()}/ability-scores", scores, _cancellationToken);
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        using var reread = await ownerClient.GetAsync($"/api/v1/characters/{id}", _cancellationToken);
+        var stored = await reread.Content.ReadFromJsonAsync<CharacterDetailDto>(_cancellationToken);
+        stored!.AbilityScores.Strength.ShouldBe(16);
+        stored.AbilityScores.Constitution.ShouldBe(16);
+    }
+
+    [Fact]
+    public async Task Mechanics_hit_dice_used_is_optional_and_bounded_by_level()
+    {
+        using var factory = Database.CreateFactory();
+        using var ownerClient = CreateHttpsClient(factory);
+        var (ownerJwt, _) = await RegisterAsync(ownerClient, "hitdice@caroteka.test", "HitDice_1");
+        ownerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerJwt);
+
+        var id = await CreateBasicCharacterAsync(ownerClient, "Dicey");
+        using (var levelUp = await ownerClient.PostAsJsonAsync($"/api/v1/characters/{id}/level-up", new { additionalHitPoints = 6 }, _cancellationToken))
+        {
+            levelUp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        using var set = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{id}/mechanics", new
+        {
+            experiencePoints = 300,
+            armorClass = 16,
+            initiative = 1,
+            speed = 30,
+            hitDice = "2d10",
+            hitDiceUsed = 2,
+        }, _cancellationToken);
+        set.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await set.Content.ReadFromJsonAsync<CharacterDetailDto>(_cancellationToken))!.HitDiceUsed.ShouldBe(2);
+
+        using var omitted = await ownerClient.PatchAsJsonAsync($"/api/v1/characters/{id}/mechanics", new
+        {
+            experiencePoints = 350,
+            armorClass = 16,
+            initiative = 1,
+            speed = 30,
+            hitDice = "2d10",
+        }, _cancellationToken);
+        omitted.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var kept = await omitted.Content.ReadFromJsonAsync<CharacterDetailDto>(_cancellationToken);
+        kept!.HitDiceUsed.ShouldBe(2);
+        kept.ExperiencePoints.ShouldBe(350);
+
+        using var aboveLevel = await ownerClient.PatchAsJsonAsync($"/api/v1/characters/{id}/mechanics", new
+        {
+            experiencePoints = 400,
+            armorClass = 16,
+            initiative = 1,
+            speed = 30,
+            hitDice = "2d10",
+            hitDiceUsed = 3,
+        }, _cancellationToken);
+        aboveLevel.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        using var negative = await ownerClient.PatchAsJsonAsync($"/api/v1/characters/{id}/mechanics", new
+        {
+            experiencePoints = 400,
+            armorClass = 16,
+            initiative = 1,
+            speed = 30,
+            hitDice = "2d10",
+            hitDiceUsed = -1,
+        }, _cancellationToken);
+        negative.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        using var reread = await ownerClient.GetAsync($"/api/v1/characters/{id}", _cancellationToken);
+        var stored = await reread.Content.ReadFromJsonAsync<CharacterDetailDto>(_cancellationToken);
+        stored!.HitDiceUsed.ShouldBe(2);
+        stored.ExperiencePoints.ShouldBe(350);
+    }
+
+    [Fact]
     public async Task Inventory_and_spellbook_validate_compendium_references_against_srd_and_visibility()
     {
         using var factory = Database.CreateFactory().WithSetting("Compendium:SrdOnly", "true");

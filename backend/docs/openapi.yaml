@@ -2705,6 +2705,76 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
       security:
         - bearerAuth: [ ]
+  '/characters/{id}/ability-scores':
+    put:
+      tags:
+        - Characters
+      summary: Replace all six ability scores of a character
+      operationId: updateCharacterAbilityScores
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AbilityScoresDto'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/AbilityScoresDto'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/AbilityScoresDto'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterDetailDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   '/characters/{id}/inventory':
     patch:
       tags:
@@ -4344,6 +4414,7 @@ components:
         - initiative
         - speed
         - hitDice
+        - hitDiceUsed
         - abilityScores
         - deathSaves
         - isPublic
@@ -4407,6 +4478,9 @@ components:
           format: int32
         hitDice:
           type: string
+        hitDiceUsed:
+          type: integer
+          format: int32
         abilityScores:
           $ref: '#/components/schemas/AbilityScoresDto'
         deathSaves:
@@ -5844,6 +5918,10 @@ components:
           format: int32
         hitDice:
           type: string
+        hitDiceUsed:
+          type: integer
+          format: int32
+          nullable: true
     UpdateCharacterProfileRequest:
       type: object
       properties:
