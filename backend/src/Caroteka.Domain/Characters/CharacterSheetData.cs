@@ -17,6 +17,20 @@ public sealed class CharacterSheetData
     public int PassivePerception { get; set; } = 10;
 
     public PersonalityDetails Personality { get; set; } = new();
+
+    public bool Inspiration { get; set; }
+
+    public ProficiencyLists Proficiencies { get; set; } = new();
+
+    public List<string> Resistances { get; set; } = [];
+
+    public List<string> Immunities { get; set; } = [];
+
+    public List<string> Senses { get; set; } = [];
+
+    public List<AttackEntry> Attacks { get; set; } = [];
+
+    public string Notes { get; set; } = string.Empty;
 }
 
 public sealed class SkillEntry
@@ -65,9 +79,42 @@ public sealed class ResourceEntry
 
     public int CurrentUses { get; set; }
 
-    public int MaxUses { get; set; }
+    public int? MaxUses { get; set; }
 
-    public string RecoveryType { get; set; } = "LongRest";
+    // Null means the resource does not recover on a rest (e.g. limited charges tracked by hand).
+    public string? RecoveryType { get; set; }
+}
+
+public static class ResourceRecovery
+{
+    public const string ShortRest = "ShortRest";
+    public const string LongRest = "LongRest";
+
+    public static readonly IReadOnlyList<string> All = [ShortRest, LongRest];
+}
+
+public sealed class ProficiencyLists
+{
+    public List<string> Armor { get; set; } = [];
+
+    public List<string> Weapons { get; set; } = [];
+
+    public List<string> Tools { get; set; } = [];
+}
+
+public sealed class AttackEntry
+{
+    public string Name { get; set; } = string.Empty;
+
+    public int AttackBonus { get; set; }
+
+    public string Damage { get; set; } = string.Empty;
+
+    public string DamageType { get; set; } = string.Empty;
+
+    public string? Range { get; set; }
+
+    public string? Notes { get; set; }
 }
 
 public sealed class PersonalityDetails

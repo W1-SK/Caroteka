@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Caroteka.Tests.Unit" />
     <InternalsVisibleTo Include="Caroteka.Tests.Integration" />
   </ItemGroup>
 

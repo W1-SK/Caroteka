@@ -33,6 +33,7 @@ public static class ApiDocumentation
             options.AddDocumentTransformer(DescribeDocument);
             options.AddOperationTransformer(DescribeQueryParameters);
             options.AddOperationTransformer(ResponseConventions.ApplyAsync);
+            options.AddSchemaTransformer(DescribeAllowedValues);
         });
 
         // Schema generation reads these options; numbers are numbers, not "integer or numeric string".
@@ -109,6 +110,17 @@ public static class ApiDocumentation
             }
 
             concrete.Name = JsonNamingPolicy.CamelCase.ConvertName(concrete.Name);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static Task DescribeAllowedValues(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+    {
+        if (context.JsonPropertyInfo?.AttributeProvider?.GetCustomAttributes(typeof(DocumentedValuesAttribute), inherit: false)
+            is [DocumentedValuesAttribute values, ..])
+        {
+            schema.Enum = [.. values.Values.Select(value => (JsonNode)JsonValue.Create(value))];
         }
 
         return Task.CompletedTask;

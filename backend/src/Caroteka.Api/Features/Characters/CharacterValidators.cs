@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Caroteka.Api.Infrastructure.Paging;
 using Caroteka.Domain.Characters;
 using FluentValidation;
@@ -76,6 +77,11 @@ public sealed class UpdateCharacterProfileRequestValidator : AbstractValidator<U
 
 public sealed class CharacterSheetDataDtoValidator : AbstractValidator<CharacterSheetDataDto>
 {
+    public const int MaxListEntries = 50;
+    public const int ShortTextMaxLength = 200;
+    public const int LongTextMaxLength = 10_000;
+    public const int MaxResourceUses = 1000;
+
     public CharacterSheetDataDtoValidator()
     {
         RuleFor(s => s.Skills).NotNull();
@@ -114,13 +120,89 @@ public sealed class CharacterSheetDataDtoValidator : AbstractValidator<Character
 
         RuleFor(s => s.Resources).NotNull();
         RuleFor(s => s.Resources)
-            .Must(x => x.Count <= 50 && x.Keys.All(k => !string.IsNullOrWhiteSpace(k) && k.Length <= 64))
+            .Must(x => x.Count <= MaxListEntries && x.Keys.All(k => !string.IsNullOrWhiteSpace(k) && k.Length <= 64))
             .When(s => s.Resources is not null)
-            .WithMessage("Resources may contain at most 50 entries with non-empty names up to 64 characters.");
+            .WithMessage($"Resources may contain at most {MaxListEntries} entries with non-empty names up to 64 characters.");
+        RuleFor(s => s.Resources).Custom(ValidateResources).When(s => s.Resources is not null);
+
+        RuleFor(s => s.Proficiencies).NotNull().SetValidator(new CharacterProficienciesDtoValidator());
+        this.RuleForShortTextList(s => s.Resistances);
+        this.RuleForShortTextList(s => s.Immunities);
+        this.RuleForShortTextList(s => s.Senses);
+
+        RuleFor(s => s.Attacks).NotNull();
+        RuleFor(s => s.Attacks).Must(x => x.Count <= MaxListEntries).When(s => s.Attacks is not null)
+            .WithMessage($"Attacks list may contain at most {MaxListEntries} entries.");
+        RuleForEach(s => s.Attacks).NotNull().ChildRules(a =>
+        {
+            a.RuleFor(i => i.Name).NotEmpty().MaximumLength(ShortTextMaxLength);
+            a.RuleFor(i => i.AttackBonus).InclusiveBetween(-20, 50);
+            a.RuleFor(i => i.Damage).NotNull().MaximumLength(ShortTextMaxLength);
+            a.RuleFor(i => i.DamageType).NotNull().MaximumLength(ShortTextMaxLength);
+            a.RuleFor(i => i.Range).MaximumLength(ShortTextMaxLength).When(i => i.Range is not null);
+            a.RuleFor(i => i.Notes).MaximumLength(ShortTextMaxLength).When(i => i.Notes is not null);
+        });
+
         RuleFor(s => s.PersonalityTraits).NotNull().MaximumLength(2000);
         RuleFor(s => s.Ideals).NotNull().MaximumLength(2000);
         RuleFor(s => s.Bonds).NotNull().MaximumLength(2000);
         RuleFor(s => s.Flaws).NotNull().MaximumLength(2000);
+        RuleFor(s => s.Appearance).NotNull().MaximumLength(LongTextMaxLength);
+        RuleFor(s => s.Backstory).NotNull().MaximumLength(LongTextMaxLength);
+        RuleFor(s => s.Notes).NotNull().MaximumLength(LongTextMaxLength);
+    }
+
+
+    // Keys are free-form resource names, so failures are reported per key rather than by list index.
+    // AddFailure prepends the parent chain (e.g. "SheetData."), so the path starts at this property.
+    private static void ValidateResources(Dictionary<string, CharacterResourceDto> resources, ValidationContext<CharacterSheetDataDto> context)
+    {
+        foreach (var (key, resource) in resources)
+        {
+            var path = $"{nameof(CharacterSheetDataDto.Resources)}[{key}]";
+            if (resource is null)
+            {
+                context.AddFailure(path, "Resource must not be null.");
+                continue;
+            }
+
+            if (resource.Current is < 0 or > MaxResourceUses)
+            {
+                context.AddFailure($"{path}.Current", $"Current uses must be between 0 and {MaxResourceUses}.");
+            }
+
+            if (resource.Max is { } max && (max < resource.Current || max > MaxResourceUses))
+            {
+                context.AddFailure($"{path}.Max", $"Max uses must be at least the current uses and at most {MaxResourceUses}.");
+            }
+
+            if (resource.ResetOn is not null && !ResourceRecovery.All.Contains(resource.ResetOn, StringComparer.Ordinal))
+            {
+                context.AddFailure($"{path}.ResetOn", $"ResetOn must be one of: {string.Join(", ", ResourceRecovery.All)}, or null.");
+            }
+        }
+    }
+}
+
+public sealed class CharacterProficienciesDtoValidator : AbstractValidator<CharacterProficienciesDto>
+{
+    public CharacterProficienciesDtoValidator()
+    {
+        this.RuleForShortTextList(p => p.Armor);
+        this.RuleForShortTextList(p => p.Weapons);
+        this.RuleForShortTextList(p => p.Tools);
+    }
+}
+
+internal static class SheetListRules
+{
+    public static void RuleForShortTextList<T>(this AbstractValidator<T> validator, Expression<Func<T, IEnumerable<string>>> list)
+    {
+        validator.RuleFor(list).NotNull();
+        validator.RuleFor(list)
+            .Must(x => x is null || x.Count() <= CharacterSheetDataDtoValidator.MaxListEntries)
+            .WithMessage($"'{{PropertyName}}' may contain at most {CharacterSheetDataDtoValidator.MaxListEntries} entries.");
+        validator.RuleForEach(list).NotEmpty().MaximumLength(CharacterSheetDataDtoValidator.ShortTextMaxLength);
     }
 }
 

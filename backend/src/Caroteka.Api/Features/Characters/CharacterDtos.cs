@@ -1,3 +1,4 @@
+using Caroteka.Api.Infrastructure.OpenApi;
 using Caroteka.Domain.Characters;
 
 namespace Caroteka.Api.Features.Characters;
@@ -58,6 +59,40 @@ public sealed record ActiveConditionDto
     public string? Note { get; init; }
 }
 
+public sealed record CharacterResourceDto
+{
+    public int Current { get; init; }
+
+    public int? Max { get; init; }
+
+    [DocumentedValues(ResourceRecovery.ShortRest, ResourceRecovery.LongRest)]
+    public string? ResetOn { get; init; }
+}
+
+public sealed record CharacterProficienciesDto
+{
+    public List<string> Armor { get; init; } = [];
+
+    public List<string> Weapons { get; init; } = [];
+
+    public List<string> Tools { get; init; } = [];
+}
+
+public sealed record CharacterAttackDto
+{
+    public string Name { get; init; } = string.Empty;
+
+    public int AttackBonus { get; init; }
+
+    public string Damage { get; init; } = string.Empty;
+
+    public string DamageType { get; init; } = string.Empty;
+
+    public string? Range { get; init; }
+
+    public string? Notes { get; init; }
+}
+
 public sealed record CharacterSheetDataDto
 {
     public List<SkillEntryDto> Skills { get; init; } = [];
@@ -70,7 +105,19 @@ public sealed record CharacterSheetDataDto
 
     public List<ActiveConditionDto> ActiveConditions { get; init; } = [];
 
-    public Dictionary<string, int> Resources { get; init; } = [];
+    public Dictionary<string, CharacterResourceDto> Resources { get; init; } = [];
+
+    public bool Inspiration { get; init; }
+
+    public CharacterProficienciesDto Proficiencies { get; init; } = new();
+
+    public List<string> Resistances { get; init; } = [];
+
+    public List<string> Immunities { get; init; } = [];
+
+    public List<string> Senses { get; init; } = [];
+
+    public List<CharacterAttackDto> Attacks { get; init; } = [];
 
     public string PersonalityTraits { get; init; } = string.Empty;
 
@@ -79,6 +126,12 @@ public sealed record CharacterSheetDataDto
     public string Bonds { get; init; } = string.Empty;
 
     public string Flaws { get; init; } = string.Empty;
+
+    public string Appearance { get; init; } = string.Empty;
+
+    public string Backstory { get; init; } = string.Empty;
+
+    public string Notes { get; init; } = string.Empty;
 }
 
 public sealed class InventoryItemDto
@@ -418,8 +471,9 @@ internal static class CharacterMapping
         Resources = dto.Resources.Select(kvp => new ResourceEntry
         {
             Name = kvp.Key,
-            CurrentUses = kvp.Value,
-            MaxUses = kvp.Value,
+            CurrentUses = kvp.Value.Current,
+            MaxUses = kvp.Value.Max,
+            RecoveryType = kvp.Value.ResetOn,
         }).ToList(),
         Personality = new PersonalityDetails
         {
@@ -427,7 +481,29 @@ internal static class CharacterMapping
             Ideals = dto.Ideals,
             Bonds = dto.Bonds,
             Flaws = dto.Flaws,
+            Appearance = dto.Appearance,
+            Backstory = dto.Backstory,
         },
+        Inspiration = dto.Inspiration,
+        Proficiencies = new ProficiencyLists
+        {
+            Armor = [.. dto.Proficiencies.Armor],
+            Weapons = [.. dto.Proficiencies.Weapons],
+            Tools = [.. dto.Proficiencies.Tools],
+        },
+        Resistances = [.. dto.Resistances],
+        Immunities = [.. dto.Immunities],
+        Senses = [.. dto.Senses],
+        Attacks = dto.Attacks.Select(a => new AttackEntry
+        {
+            Name = a.Name,
+            AttackBonus = a.AttackBonus,
+            Damage = a.Damage,
+            DamageType = a.DamageType,
+            Range = a.Range,
+            Notes = a.Notes,
+        }).ToList(),
+        Notes = dto.Notes,
     };
 
     public static InventoryData ToInventoryDomain(InventoryDataDto dto) => new()
@@ -499,6 +575,28 @@ internal static class CharacterMapping
         Ideals = s.Personality.Ideals,
         Bonds = s.Personality.Bonds,
         Flaws = s.Personality.Flaws,
+        Appearance = s.Personality.Appearance,
+        Backstory = s.Personality.Backstory,
+        Notes = s.Notes,
+        Inspiration = s.Inspiration,
+        Proficiencies = new CharacterProficienciesDto
+        {
+            Armor = [.. s.Proficiencies.Armor],
+            Weapons = [.. s.Proficiencies.Weapons],
+            Tools = [.. s.Proficiencies.Tools],
+        },
+        Resistances = [.. s.Resistances],
+        Immunities = [.. s.Immunities],
+        Senses = [.. s.Senses],
+        Attacks = s.Attacks.Select(a => new CharacterAttackDto
+        {
+            Name = a.Name,
+            AttackBonus = a.AttackBonus,
+            Damage = a.Damage,
+            DamageType = a.DamageType,
+            Range = a.Range,
+            Notes = a.Notes,
+        }).ToList(),
         Skills = s.Skills.Select(sk => new SkillEntryDto
         {
             Name = sk.Name,
@@ -522,8 +620,25 @@ internal static class CharacterMapping
             Name = c.Name,
             Note = c.Notes,
         }).ToList(),
-        Resources = s.Resources.ToDictionary(r => r.Name, r => r.CurrentUses),
+        Resources = ToResourceDtos(s.Resources),
     };
+
+    private static Dictionary<string, CharacterResourceDto> ToResourceDtos(List<ResourceEntry> resources)
+    {
+        // Last entry wins so a hand-edited row with a duplicate name cannot turn a read into a 500.
+        var result = new Dictionary<string, CharacterResourceDto>(resources.Count, StringComparer.Ordinal);
+        foreach (var resource in resources)
+        {
+            result[resource.Name] = new CharacterResourceDto
+            {
+                Current = resource.CurrentUses,
+                Max = resource.MaxUses,
+                ResetOn = resource.RecoveryType,
+            };
+        }
+
+        return result;
+    }
 
     private static InventoryDataDto ToInventoryDto(InventoryData inv) => new()
     {

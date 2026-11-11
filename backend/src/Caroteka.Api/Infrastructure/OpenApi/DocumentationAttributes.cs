@@ -4,7 +4,7 @@ namespace Caroteka.Api.Infrastructure.OpenApi;
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class DocumentedAsRequiredAttribute : Attribute;
 
-// Publishes the allowed values of a query parameter as an enum; the validator enforces them with a 422.
+// Publishes the allowed values of a query parameter or body property as an enum; the validator enforces them with a 422.
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class DocumentedValuesAttribute(params string[] values) : Attribute
 {

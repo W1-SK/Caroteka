@@ -251,6 +251,145 @@ public class CharactersEndpointsTests(PostgresFixture database) : DatabaseTest(d
     }
 
     [Fact]
+    public async Task Profile_update_round_trips_extended_sheet_data_and_rejects_invalid_resources()
+    {
+        using var factory = Database.CreateFactory();
+        using var ownerClient = CreateHttpsClient(factory);
+        var (ownerJwt, _) = await RegisterAsync(ownerClient, "sheet@caroteka.test", "Sheet_1");
+        ownerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerJwt);
+
+        var id = await CreateBasicCharacterAsync(ownerClient, "Thorin");
+        var sheetData = new
+        {
+            resources = new Dictionary<string, object>
+            {
+                ["SecondWind"] = new { current = 1, max = 1, resetOn = "ShortRest" },
+                ["Arrows"] = new { current = 20, max = (int?)null, resetOn = (string?)null },
+            },
+            inspiration = true,
+            proficiencies = new { armor = new[] { "All armor", "Shields" }, weapons = new[] { "Martial weapons" }, tools = new[] { "Smith's tools" } },
+            resistances = new[] { "poison" },
+            immunities = Array.Empty<string>(),
+            senses = new[] { "Darkvision 60 ft" },
+            attacks = new[]
+            {
+                new { name = "Battleaxe", attackBonus = 5, damage = "1d8+3", damageType = "slashing", range = "5 ft", notes = (string?)"Versatile 1d10+3" },
+            },
+            personalityTraits = "Never retreats.",
+            appearance = "Red braided beard.",
+            backstory = "Born under the mountain.",
+            notes = "Owes 20 gp to the innkeeper.",
+        };
+
+        using var updated = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{id}", new
+        {
+            name = "Thorin",
+            background = "Soldier",
+            alignment = "Lawful Good",
+            isPublic = false,
+            sheetData,
+            inventory = new { },
+            spellbook = new { },
+        }, _cancellationToken);
+        updated.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using var reread = await ownerClient.GetAsync($"/api/v1/characters/{id}", _cancellationToken);
+        var json = await JsonDocument.ParseAsync(await reread.Content.ReadAsStreamAsync(_cancellationToken), cancellationToken: _cancellationToken);
+        var sheet = json.RootElement.GetProperty("sheetData");
+
+        var secondWind = sheet.GetProperty("resources").GetProperty("SecondWind");
+        secondWind.GetProperty("current").GetInt32().ShouldBe(1);
+        secondWind.GetProperty("max").GetInt32().ShouldBe(1);
+        secondWind.GetProperty("resetOn").GetString().ShouldBe("ShortRest");
+        var arrows = sheet.GetProperty("resources").GetProperty("Arrows");
+        arrows.GetProperty("current").GetInt32().ShouldBe(20);
+        arrows.GetProperty("max").ValueKind.ShouldBe(JsonValueKind.Null);
+        arrows.GetProperty("resetOn").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        sheet.GetProperty("inspiration").GetBoolean().ShouldBeTrue();
+        sheet.GetProperty("proficiencies").GetProperty("armor").EnumerateArray().Select(e => e.GetString()).ShouldBe(["All armor", "Shields"]);
+        sheet.GetProperty("proficiencies").GetProperty("tools")[0].GetString().ShouldBe("Smith's tools");
+        sheet.GetProperty("resistances")[0].GetString().ShouldBe("poison");
+        sheet.GetProperty("immunities").GetArrayLength().ShouldBe(0);
+        sheet.GetProperty("senses")[0].GetString().ShouldBe("Darkvision 60 ft");
+        var attack = sheet.GetProperty("attacks")[0];
+        attack.GetProperty("name").GetString().ShouldBe("Battleaxe");
+        attack.GetProperty("attackBonus").GetInt32().ShouldBe(5);
+        attack.GetProperty("damage").GetString().ShouldBe("1d8+3");
+        attack.GetProperty("damageType").GetString().ShouldBe("slashing");
+        attack.GetProperty("range").GetString().ShouldBe("5 ft");
+        attack.GetProperty("notes").GetString().ShouldBe("Versatile 1d10+3");
+        sheet.GetProperty("appearance").GetString().ShouldBe("Red braided beard.");
+        sheet.GetProperty("backstory").GetString().ShouldBe("Born under the mountain.");
+        sheet.GetProperty("notes").GetString().ShouldBe("Owes 20 gp to the innkeeper.");
+
+        using var invalid = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{id}", new
+        {
+            name = "Thorin",
+            sheetData = new
+            {
+                resources = new Dictionary<string, object>
+                {
+                    ["Rage"] = new { current = 3, max = 2, resetOn = "Dawn" },
+                },
+                attacks = (object?)null,
+            },
+            inventory = new { },
+            spellbook = new { },
+        }, _cancellationToken);
+        invalid.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        var problem = await JsonDocument.ParseAsync(await invalid.Content.ReadAsStreamAsync(_cancellationToken), cancellationToken: _cancellationToken);
+        var errors = problem.RootElement.GetProperty("errors");
+        errors.TryGetProperty("sheetData.resources[Rage].max", out _).ShouldBeTrue();
+        errors.TryGetProperty("sheetData.resources[Rage].resetOn", out _).ShouldBeTrue();
+        errors.TryGetProperty("sheetData.attacks", out _).ShouldBeTrue();
+
+        using var legacyShape = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{id}", new
+        {
+            name = "Thorin",
+            sheetData = new { resources = new Dictionary<string, int> { ["Rage"] = 2 } },
+            inventory = new { },
+            spellbook = new { },
+        }, _cancellationToken);
+        legacyShape.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Stored_sheet_data_without_new_fields_is_still_readable()
+    {
+        using var factory = Database.CreateFactory();
+        using var ownerClient = CreateHttpsClient(factory);
+        var (ownerJwt, _) = await RegisterAsync(ownerClient, "oldsheet@caroteka.test", "OldSheet_1");
+        ownerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerJwt);
+
+        var id = await CreateBasicCharacterAsync(ownerClient, "Veteran");
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.Database.ExecuteSqlAsync(
+                $$$"""
+                UPDATE characters SET sheet_data = '{"skills":[],"savingThrows":[],"languages":["Common"],"featuresAndTraits":[],"conditions":[],"resources":[{"name":"Rage","currentUses":2,"maxUses":2,"recoveryType":"LongRest"}],"passivePerception":10,"personality":{"appearance":"Scarred","personalityTraits":"Brave","ideals":"","bonds":"","flaws":"","backstory":"Exiled"}}'::jsonb
+                WHERE id = {{{id}}}
+                """,
+                _cancellationToken);
+        }
+
+        using var response = await ownerClient.GetAsync($"/api/v1/characters/{id}", _cancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var dto = await response.Content.ReadFromJsonAsync<CharacterDetailDto>(_cancellationToken);
+        var sheet = dto!.SheetData;
+        sheet.Resources["Rage"].ShouldBe(new CharacterResourceDto { Current = 2, Max = 2, ResetOn = "LongRest" });
+        sheet.Appearance.ShouldBe("Scarred");
+        sheet.Backstory.ShouldBe("Exiled");
+        sheet.PersonalityTraits.ShouldBe("Brave");
+        sheet.Inspiration.ShouldBeFalse();
+        sheet.Proficiencies.Weapons.ShouldBeEmpty();
+        sheet.Attacks.ShouldBeEmpty();
+        sheet.Notes.ShouldBe(string.Empty);
+    }
+
+    [Fact]
     public async Task Inventory_and_spellbook_validate_compendium_references_against_srd_and_visibility()
     {
         using var factory = Database.CreateFactory().WithSetting("Compendium:SrdOnly", "true");

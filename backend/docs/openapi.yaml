@@ -4396,6 +4396,24 @@ components:
           type: string
         newPassword:
           type: string
+    CharacterAttackDto:
+      type: object
+      properties:
+        name:
+          type: string
+        attackBonus:
+          type: integer
+          format: int32
+        damage:
+          type: string
+        damageType:
+          type: string
+        range:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
     CharacterDetailDto:
       required:
         - id
@@ -4566,6 +4584,37 @@ components:
         updatedAt:
           type: string
           format: date-time
+    CharacterProficienciesDto:
+      type: object
+      properties:
+        armor:
+          type: array
+          items:
+            type: string
+        weapons:
+          type: array
+          items:
+            type: string
+        tools:
+          type: array
+          items:
+            type: string
+    CharacterResourceDto:
+      type: object
+      properties:
+        current:
+          type: integer
+          format: int32
+        max:
+          type: integer
+          format: int32
+          nullable: true
+        resetOn:
+          enum:
+            - ShortRest
+            - LongRest
+          type: string
+          nullable: true
     CharacterSheetDataDto:
       type: object
       properties:
@@ -4592,8 +4641,27 @@ components:
         resources:
           type: object
           additionalProperties:
-            type: integer
-            format: int32
+            $ref: '#/components/schemas/CharacterResourceDto'
+        inspiration:
+          type: boolean
+        proficiencies:
+          $ref: '#/components/schemas/CharacterProficienciesDto'
+        resistances:
+          type: array
+          items:
+            type: string
+        immunities:
+          type: array
+          items:
+            type: string
+        senses:
+          type: array
+          items:
+            type: string
+        attacks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CharacterAttackDto'
         personalityTraits:
           type: string
         ideals:
@@ -4601,6 +4669,12 @@ components:
         bonds:
           type: string
         flaws:
+          type: string
+        appearance:
+          type: string
+        backstory:
+          type: string
+        notes:
           type: string
     ClassDto:
       required:
