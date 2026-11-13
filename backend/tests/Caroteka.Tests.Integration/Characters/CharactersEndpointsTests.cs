@@ -61,6 +61,14 @@ public class CharactersEndpointsTests(PostgresFixture database) : DatabaseTest(d
         detail.Level.ShouldBe(1);
         detail.ProficiencyBonus.ShouldBe(2);
         detail.Initiative.ShouldBe(2);
+        detail.HitDiceUsed.ShouldBe(0);
+        detail.SheetData.SavingThrows.Select(st => st.Ability)
+            .ShouldBe(["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"]);
+        detail.SheetData.SavingThrows.Where(st => st.IsProficient).Select(st => st.Ability)
+            .ShouldBe(["Intelligence", "Wisdom"], ignoreOrder: true);
+        detail.SheetData.Resources.ShouldBeEmpty();
+        detail.SheetData.Attacks.ShouldBeEmpty();
+        detail.SheetData.Proficiencies.Armor.ShouldBeEmpty();
 
         using var anonPrivate = await anonClient.GetAsync($"/api/v1/characters/{detail.Id}", _cancellationToken);
         anonPrivate.StatusCode.ShouldBe(HttpStatusCode.NotFound);

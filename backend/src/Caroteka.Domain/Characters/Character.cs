@@ -123,7 +123,7 @@ public sealed class Character
             HitDice = "1d8",
             HitDiceUsed = 0,
             IsPublic = false,
-            SheetData = new CharacterSheetData(),
+            SheetData = new CharacterSheetData { SavingThrows = ClassSavingThrows.CreateFor(className) },
             Inventory = new InventoryData(),
             Spellbook = new SpellbookData(),
             DeathSaves = new DeathSaves(),
