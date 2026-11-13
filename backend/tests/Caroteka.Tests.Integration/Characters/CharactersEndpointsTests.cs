@@ -352,14 +352,14 @@ public class CharactersEndpointsTests(PostgresFixture database) : DatabaseTest(d
         errors.TryGetProperty("sheetData.resources[Rage].resetOn", out _).ShouldBeTrue();
         errors.TryGetProperty("sheetData.attacks", out _).ShouldBeTrue();
 
-        using var legacyShape = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{id}", new
+        using var integerResources = await ownerClient.PutAsJsonAsync($"/api/v1/characters/{id}", new
         {
             name = "Thorin",
             sheetData = new { resources = new Dictionary<string, int> { ["Rage"] = 2 } },
             inventory = new { },
             spellbook = new { },
         }, _cancellationToken);
-        legacyShape.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        integerResources.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]
