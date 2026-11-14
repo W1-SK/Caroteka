@@ -294,6 +294,30 @@ public class CompendiumEntryTests
             new AbilityScores(8, 14, 10, 10, 8, 8)));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  \n ")]
+    public void Blank_description_is_stored_as_null(string? markdown)
+    {
+        var condition = new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true), "Condition", "condition");
+        condition.SetDescription("Old text.");
+
+        condition.SetDescription(markdown);
+
+        condition.DescriptionMd.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Description_is_stored_verbatim()
+    {
+        var condition = new Condition(Header("blinded|phb", ContentOrigin.Srd, isSrd: true), "Condition", "condition");
+
+        condition.SetDescription("- **Blinded.** Cannot see.\n");
+
+        condition.DescriptionMd.ShouldBe("- **Blinded.** Cannot see.\n");
+    }
+
     private static Monster CreateMonster(decimal? challengeRating, string? display) => new(
         Header("goblin|mm", ContentOrigin.Full, isSrd: false),
         "Small", "small", "Humanoid", "humanoid", "Neutral Evil", "neutral evil", 15, 7, "2d6", "30 ft.",

@@ -459,6 +459,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
 
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
+
                     b.Property<bool>("IsSrd")
                         .HasColumnType("boolean")
                         .HasColumnName("is_srd")
@@ -583,6 +587,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
+
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
 
                     b.Property<bool>("IsSrd")
                         .HasColumnType("boolean")
@@ -711,6 +719,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
 
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
+
                     b.Property<bool>("IsSrd")
                         .HasColumnType("boolean")
                         .HasColumnName("is_srd")
@@ -816,6 +828,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
+
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
 
                     b.Property<string>("HitDie")
                         .IsRequired()
@@ -963,6 +979,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
 
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
+
                     b.Property<bool>("IsSrd")
                         .HasColumnType("boolean")
                         .HasColumnName("is_srd")
@@ -1071,6 +1091,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
+
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
 
                     b.Property<bool>("IsSrd")
                         .HasColumnType("boolean")
@@ -1185,6 +1209,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
+
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
 
                     b.Property<bool>("IsSrd")
                         .HasColumnType("boolean")
@@ -1385,6 +1413,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
 
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
+
                     b.Property<int>("Dexterity")
                         .HasColumnType("integer")
                         .HasColumnName("dexterity");
@@ -1567,6 +1599,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
 
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
+
                     b.Property<bool>("IsSrd")
                         .HasColumnType("boolean")
                         .HasColumnName("is_srd")
@@ -1715,6 +1751,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("data_json")
                         .HasColumnOrder(10);
+
+                    b.Property<string>("DescriptionMd")
+                        .HasColumnType("text")
+                        .HasColumnName("description_md");
 
                     b.Property<string>("Duration")
                         .IsRequired()

@@ -76,6 +76,7 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
             classes: ["wizard", "sorcerer"],
             classesDisplay: "Čaroděj, kouzelník",
             damageTypes: ["fire"]);
+        spell.SetDescription("Bright **flame**.");
 
         await using (var db = CreateDbContext())
         {
@@ -93,7 +94,24 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
             loaded.DamageTypes.ShouldBe(["fire"]);
             loaded.ContentOrigin.ShouldBe(ContentOrigin.Srd);
             loaded.DataJson.ShouldContain("\"level\": 3");
+            loaded.DescriptionMd.ShouldBe("Bright **flame**.");
         }
+    }
+
+    [Fact]
+    public async Task Every_collection_has_nullable_markdown_description_outside_the_search_view()
+    {
+        await using var connection = await OpenAsync();
+
+        (await ScalarAsync<long>(connection, """
+            SELECT count(*) FROM information_schema.columns
+            WHERE table_schema = 'public' AND column_name = 'description_md' AND data_type = 'text' AND is_nullable = 'YES'
+              AND table_name IN ('adventures', 'backgrounds', 'books', 'classes', 'conditions', 'feats', 'items', 'monsters', 'races', 'spells')
+            """)).ShouldBe(Tables.Length);
+        (await ScalarAsync<long>(connection, """
+            SELECT count(*) FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'compendium_search_index' AND column_name = 'description_md'
+            """)).ShouldBe(0);
     }
 
     [Fact]

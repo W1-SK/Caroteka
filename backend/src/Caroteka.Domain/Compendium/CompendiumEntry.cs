@@ -51,6 +51,12 @@ public abstract class CompendiumEntry
 
     public string DataJson { get; private set; } = null!;
 
+    // Markdown rendered from DataJson by the importer, so the API never has to interpret 5e.tools markup.
+    public string? DescriptionMd { get; private set; }
+
+    public void SetDescription(string? markdown) =>
+        DescriptionMd = string.IsNullOrWhiteSpace(markdown) ? null : markdown;
+
     // Identity (key, language) and ownership are fixed at creation: they determine the id, and an
     // update must never move a record between users or turn official content into homebrew.
     protected void UpdateHeader(CompendiumEntryHeader header)
