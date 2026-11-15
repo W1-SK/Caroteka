@@ -156,7 +156,7 @@ public class DescriptionRendererTests
 
         var markdown = Renderer.Render(
             CompendiumCategory.Spell,
-            Json.Object("""{"entries": ["{@spell detect testing}, {@spell wish|phb|a wish} and {@book the handbook|PHB|1}."]}"""),
+            Json.Object("""{"entries": ["{@spell detect testing}, {@spell wish|phb|a wish} and {@book the handbook|phb|1}."]}"""),
             CompendiumLanguage.English,
             isSrd: true,
             reported.Add);
