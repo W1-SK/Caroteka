@@ -8,7 +8,7 @@ namespace Caroteka.Importer.Persistence;
 
 // Idempotent upsert by deterministic id: existing official records are updated through their domain
 // methods, new ones are added, records that disappeared from the source are only reported.
-internal sealed class CompendiumUpserter(ApplicationDbContext db, ImportReport report)
+internal sealed class CompendiumUpserter(ApplicationDbContext db, ImportReport report, IReadOnlyDictionary<Guid, string?> descriptions)
 {
     private const int BatchSize = 500;
 
@@ -44,7 +44,9 @@ internal sealed class CompendiumUpserter(ApplicationDbContext db, ImportReport r
             {
                 if (!existing.TryGetValue(row.Id, out var entity))
                 {
-                    set.Add((TEntity)row.Create());
+                    var created = (TEntity)row.Create();
+                    created.SetDescription(descriptions[row.Id]);
+                    set.Add(created);
                     counts.Imported++;
                     continue;
                 }
@@ -56,6 +58,7 @@ internal sealed class CompendiumUpserter(ApplicationDbContext db, ImportReport r
                 }
 
                 row.Update(entity);
+                entity.SetDescription(descriptions[row.Id]);
             }
 
             db.ChangeTracker.DetectChanges();

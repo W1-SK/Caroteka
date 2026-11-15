@@ -46,6 +46,42 @@ public class ImporterTests(PostgresFixture database) : DatabaseTest(database)
     }
 
     [Fact]
+    public async Task Stores_markdown_descriptions_with_srd_safe_links()
+    {
+        var report = await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);
+
+        report.HasFailures.ShouldBeFalse(report.Render(dryRun: false));
+        await using var db = FixtureImport.CreateDbContext(Database.ConnectionString);
+        var english = await db.Spells.AsNoTracking().SingleAsync(s => s.Key == "fireball|phb" && s.Language == "en", _cancellationToken);
+        var acidArrow = CompendiumId.Create(CompendiumCategory.Spell, "acid-arrow|phb", "en");
+        var goblin = CompendiumId.Create(CompendiumCategory.Monster, "goblin|mm", "en");
+
+        // The SRD Fireball links to SRD records only; the non-SRD spell stays plain text.
+        english.DescriptionMd.ShouldBe(
+            $"Test text about a burst.\n\nUnlike [Acid Arrow](/spells/{acidArrow}) or detect testing, it scares [goblins](/monsters/{goblin}).");
+        report.NonSrdReferences.ShouldContain("spell: detect testing|PHB");
+
+        var czech = await db.Spells.AsNoTracking().SingleAsync(s => s.Key == "fireball|phb" && s.Language == "cs", _cancellationToken);
+        czech.DescriptionMd.ShouldBe("Testovací text.");
+        (await db.Books.AsNoTracking().Where(b => b.Language == "en").Select(b => b.DescriptionMd).ToListAsync(_cancellationToken))
+            .ShouldAllBe(description => description == null);
+    }
+
+    [Fact]
+    public async Task Stale_description_is_rewritten_by_the_next_import()
+    {
+        await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);
+        await ExecuteAsync("UPDATE spells SET description_md = 'Stale' WHERE key = 'fireball|phb' AND language = 'en'");
+
+        var report = await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);
+
+        report[CompendiumCategory.Spell].Updated.ShouldBe(1);
+        await using var db = FixtureImport.CreateDbContext(Database.ConnectionString);
+        (await db.Spells.AsNoTracking().SingleAsync(s => s.Key == "fireball|phb" && s.Language == "en", _cancellationToken))
+            .DescriptionMd.ShouldStartWith("Test text about a burst.");
+    }
+
+    [Fact]
     public async Task Changed_source_updates_record_and_keeps_id()
     {
         await FixtureImport.RunAsync(Database.ConnectionString, ImportScope.Full, _cancellationToken);

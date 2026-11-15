@@ -94,7 +94,7 @@ internal sealed class ImportReport
         {
             builder.AppendLine(
                 CultureInfo.InvariantCulture,
-                $"warning: SRD text references {NonSrdReferences.Count} non-SRD records (left unchanged), e.g. {string.Join("; ", NonSrdReferences.Take(ExamplesPerReason))}");
+                $"warning: SRD text references {NonSrdReferences.Count} non-SRD records (kept as tags in data_json, plain text without a link in descriptions), e.g. {string.Join("; ", NonSrdReferences.Take(ExamplesPerReason))}");
         }
 
         return builder.ToString();
