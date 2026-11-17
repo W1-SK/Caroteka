@@ -10,6 +10,7 @@ internal sealed record ImportOptions(
 {
     public const string Usage = """
         Usage: Caroteka.Importer --scope srd|full --data-5etools <path> [options]
+               Caroteka.Importer render-descriptions [--dry-run] [--connection <value>]
 
           --scope srd|full        srd: SRD 5.1 records only (public deployments); full: all 2014 content
           --data-5etools <path>   5e.tools "data" directory
@@ -18,6 +19,9 @@ internal sealed record ImportOptions(
           --dry-run               parse, resolve and validate everything without touching the database
           --connection <value>    PostgreSQL connection string; avoid it when the string holds a password,
                                   as it ends up in shell history and the process list
+
+        render-descriptions re-renders the Markdown descriptions of the official records from the data stored in
+        the database (no source files needed) and writes only the ones that changed; --dry-run only counts them.
 
         The connection string is read from --connection, the ConnectionStrings__Default environment variable
         or the user secrets of the API project (dotnet user-secrets), in that order. Prefer the last two.

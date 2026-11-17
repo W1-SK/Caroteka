@@ -81,6 +81,14 @@ dotnet run --project backend/src/Caroteka.Importer -- --scope full --data-5etool
 
 Add `--dry-run` to parse and validate everything without a database. The connection string comes from `ConnectionStrings__Default` or the API user secrets; `--connection` also works but leaves the password in the shell history. 2024 sources are always skipped. A `--scope full` database is for private instances only; public deployments import `--scope srd` and keep `Compendium:SrdOnly` on.
 
+Every import also renders the Markdown `description` of each record from its stored 5e.tools data. References become links of the form `/{collection}/{id}` only when the target was imported too; text of an SRD record links only to SRD records, and other references stay plain text (the import report lists them). To re-render the descriptions of the official records after a renderer change without the source files:
+
+```sh
+dotnet run --project backend/src/Caroteka.Importer -- render-descriptions [--dry-run]
+```
+
+It reads the database in batches, rebuilds the link targets from the stored records and writes only the descriptions that changed; `--dry-run` only reports how many would change. Homebrew rows are never touched.
+
 ## Bootstrapping the first Admin
 
 Registration grants only `Player`. To promote a registered user to `Admin` without putting credentials in config, run the API binary with the `admin grant` command against the same database:
