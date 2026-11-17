@@ -4123,6 +4123,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     AuthResponse:
       required:
         - accessToken
@@ -4195,6 +4199,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     BookDto:
       required:
         - code
@@ -4242,6 +4250,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     CampaignDetailDto:
       required:
         - id
@@ -4723,6 +4735,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     CompendiumFilterLabelsDto:
       required:
         - schoolsOfMagic
@@ -4827,6 +4843,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     CreateCampaignRequest:
       type: object
       properties:
@@ -4960,6 +4980,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     HttpValidationProblemDetails:
       type: object
       properties:
@@ -5113,6 +5137,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     JoinCampaignRequest:
       type: object
       properties:
@@ -5239,6 +5267,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     PagedResultOfAdminUserDto:
       required:
         - items
@@ -5764,6 +5796,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     RefreshRequest:
       type: object
       properties:
@@ -5931,6 +5967,10 @@ components:
         dataJson:
           type: string
           description: 'The full 5e.tools record as a JSON string, for rendering the statblock.'
+        description:
+          type: string
+          description: 'Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.'
+          nullable: true
     SpellEntryDto:
       type: object
       properties:

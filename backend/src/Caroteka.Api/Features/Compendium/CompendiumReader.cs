@@ -89,9 +89,26 @@ public sealed class CompendiumReader(ApplicationDbContext db, IOptions<Compendiu
     }
 
     public async Task<TDto> GetAsync<TEntry, TDto>(Guid id, Expression<Func<TEntry, TDto>> projection, string resource, CancellationToken cancellationToken)
-        where TEntry : CompendiumEntry =>
-        await db.Set<TEntry>().AsNoTracking().Where(entry => entry.Id == id).Select(projection).SingleOrDefaultAsync(cancellationToken)
+        where TEntry : CompendiumEntry
+        where TDto : CompendiumEntryDto =>
+        await db.Set<TEntry>().AsNoTracking()
+            .Where(entry => entry.Id == id)
+            .Select(WithDescription(projection))
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw NotFoundException.For(resource);
+
+    // The list projections leave Description unset, so description_md is read for a single record only.
+    internal static Expression<Func<TEntry, TDto>> WithDescription<TEntry, TDto>(Expression<Func<TEntry, TDto>> projection)
+        where TEntry : CompendiumEntry
+        where TDto : CompendiumEntryDto
+    {
+        var body = (MemberInitExpression)projection.Body;
+        var entry = projection.Parameters[0];
+        var description = Expression.Bind(
+            typeof(TDto).GetProperty(nameof(CompendiumEntryDto.Description))!,
+            Expression.Property(entry, nameof(CompendiumEntry.DescriptionMd)));
+        return Expression.Lambda<Func<TEntry, TDto>>(body.Update(body.NewExpression, [.. body.Bindings, description]), entry);
+    }
 
     public static string EscapeLike(string text) =>
         text.Replace(@"\", @"\\", StringComparison.Ordinal)

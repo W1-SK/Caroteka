@@ -23,4 +23,8 @@ public abstract record CompendiumEntryDto
 
     [Description("The full 5e.tools record as a JSON string, for rendering the statblock.")]
     public required string DataJson { get; init; }
+
+    [Description("Markdown text of the record (CommonMark with GFM tables), rendered from the source data; render it with raw HTML disabled. "
+        + "Links have the form /{category}/{id} with the collection segments of /search. Filled by the detail endpoint only; always null in lists.")]
+    public string? Description { get; init; }
 }
