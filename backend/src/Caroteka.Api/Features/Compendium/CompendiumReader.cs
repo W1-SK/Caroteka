@@ -10,7 +10,8 @@ using static Caroteka.Api.Infrastructure.Persistence.CompendiumDbFunctions;
 namespace Caroteka.Api.Features.Compendium;
 
 // Shared read path for the compendium collections: language selection, text search, paging and lookup by id.
-// Query filters (SRD lock, homebrew visibility) are applied by EF to every query built from the DbSet.
+// The public collections serve official content only; homebrew is read through its own endpoints.
+// The SRD lock is a query filter that EF applies to every query built from the DbSet.
 public sealed class CompendiumReader(ApplicationDbContext db, IOptions<CompendiumOptions> options)
 {
     public ApplicationDbContext Db => db;
@@ -22,7 +23,7 @@ public sealed class CompendiumReader(ApplicationDbContext db, IOptions<Compendiu
     public IQueryable<TEntry> Localized<TEntry>(string? language)
         where TEntry : CompendiumEntry
     {
-        var set = db.Set<TEntry>().AsNoTracking();
+        var set = db.Set<TEntry>().AsNoTracking().Where(entry => entry.OwnerUserId == null);
         var resolved = ResolveLanguage(language);
         if (resolved == CompendiumLanguage.English)
         {
@@ -92,7 +93,7 @@ public sealed class CompendiumReader(ApplicationDbContext db, IOptions<Compendiu
         where TEntry : CompendiumEntry
         where TDto : CompendiumEntryDto =>
         await db.Set<TEntry>().AsNoTracking()
-            .Where(entry => entry.Id == id)
+            .Where(entry => entry.Id == id && entry.OwnerUserId == null)
             .Select(WithDescription(projection))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw NotFoundException.For(resource);

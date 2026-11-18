@@ -71,7 +71,7 @@ public sealed class QuickSearch(CompendiumReader reader)
         var contains = "%" + escaped + "%";
         var prefix = escaped + "%";
         var language = reader.ResolveLanguage(query.Language);
-        var index = reader.Db.CompendiumSearch.AsNoTracking();
+        var index = reader.Db.CompendiumSearch.AsNoTracking().Where(entry => entry.OwnerUserId == null);
 
         var entries = language == CompendiumLanguage.English
             ? index.Where(entry => entry.Language == CompendiumLanguage.English)

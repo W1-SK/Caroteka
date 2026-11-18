@@ -64,7 +64,7 @@ public class HomebrewSearchVisibilityTests(PostgresFixture database) : Compendiu
     }
 
     [Fact]
-    public async Task Owner_sees_own_homebrew_in_search_and_filters_without_polluting_anonymous_cache()
+    public async Task Owner_does_not_see_own_homebrew_in_search_or_filters()
     {
         using var registerOwner = await Client.PostAsJsonAsync("/api/v1/auth/register", new
         {
@@ -106,11 +106,12 @@ public class HomebrewSearchVisibilityTests(PostgresFixture database) : Compendiu
         var anonFilters = await GetJsonAsync("/api/v1/search/filters?language=en");
         anonFilters.GetProperty("sources").EnumerateArray().Select(source => source.GetString()).ShouldNotContain("HB");
 
-        // Owner bypasses cache and sees their homebrew in search and filter metadata.
+        // The owner bypasses the cache but still gets official content only.
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerJwt);
-        (await GetJsonAsync("/api/v1/search?q=homebrew&language=en")).EnumerateArray().Select(e => e.GetProperty("name").GetString()).ShouldContain("Homebrew Blast");
+        (await GetJsonAsync("/api/v1/search?q=homebrew&language=en")).EnumerateArray().ShouldBeEmpty();
         var ownerFilters = await GetJsonAsync("/api/v1/search/filters?language=en");
-        ownerFilters.GetProperty("sources").EnumerateArray().Select(source => source.GetString()).ShouldContain("HB");
+        ownerFilters.GetProperty("sources").EnumerateArray().Select(source => source.GetString()).ShouldNotContain("HB");
+        ownerFilters.GetProperty("schoolsOfMagic").EnumerateArray().Select(school => school.GetString()).ShouldNotContain("necromancy");
 
         // Another authenticated user still sees neither.
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", otherJwt);

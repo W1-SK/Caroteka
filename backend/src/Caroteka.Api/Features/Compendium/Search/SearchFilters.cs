@@ -74,22 +74,22 @@ public sealed class SearchFilters(CompendiumReader reader)
         var db = reader.Db;
 
         var schools = await Labels(
-            db.Spells.Select(spell => new TokenDisplay { Language = spell.Language, Token = spell.SchoolToken, Display = spell.School }),
+            db.Spells.Where(spell => spell.OwnerUserId == null).Select(spell => new TokenDisplay { Language = spell.Language, Token = spell.SchoolToken, Display = spell.School }),
             language,
             cancellationToken);
         var types = await Labels(
-            db.Monsters.Select(monster => new TokenDisplay { Language = monster.Language, Token = monster.TypeToken, Display = monster.Type }),
+            db.Monsters.Where(monster => monster.OwnerUserId == null).Select(monster => new TokenDisplay { Language = monster.Language, Token = monster.TypeToken, Display = monster.Type }),
             language,
             cancellationToken);
         var rarities = await Labels(
-            db.Items.Select(item => new TokenDisplay { Language = item.Language, Token = item.RarityToken, Display = item.Rarity }),
+            db.Items.Where(item => item.OwnerUserId == null).Select(item => new TokenDisplay { Language = item.Language, Token = item.RarityToken, Display = item.Rarity }),
             language,
             cancellationToken);
 
-        var sources = await db.CompendiumSearch.Select(entry => entry.Source).Distinct().OrderBy(source => source).ToListAsync(cancellationToken);
-        var hitDice = await db.Classes.Select(characterClass => characterClass.HitDie).Distinct().ToListAsync(cancellationToken);
+        var sources = await db.CompendiumSearch.Where(entry => entry.OwnerUserId == null).Select(entry => entry.Source).Distinct().OrderBy(source => source).ToListAsync(cancellationToken);
+        var hitDice = await db.Classes.Where(characterClass => characterClass.OwnerUserId == null).Select(characterClass => characterClass.HitDie).Distinct().ToListAsync(cancellationToken);
         var ratings = await db.Monsters
-            .Where(monster => monster.ChallengeRating != null)
+            .Where(monster => monster.OwnerUserId == null && monster.ChallengeRating != null)
             .Select(monster => monster.ChallengeRating!.Value)
             .Distinct()
             .OrderBy(rating => rating)

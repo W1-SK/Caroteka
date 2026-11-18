@@ -93,7 +93,7 @@ public class HomebrewVisibilityTests(PostgresFixture database) : CompendiumApiTe
     }
 
     [Fact]
-    public async Task Owner_sees_own_homebrew_while_other_users_do_not()
+    public async Task Public_collections_serve_official_content_only_even_to_the_owner()
     {
         var (ownerId, ownerToken) = await RegisterAsync("owner@caroteka.test", "HbOwner");
         var (_, otherToken) = await RegisterAsync("other@caroteka.test", "OtherUser");
@@ -110,13 +110,43 @@ public class HomebrewVisibilityTests(PostgresFixture database) : CompendiumApiTe
             await command.ExecuteNonQueryAsync(CancellationToken);
         }
 
+        // Homebrew is read through its own endpoints, so the public collections stay identical for every caller.
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ownerToken);
-        (await GetNamesAsync("/api/v1/conditions?language=en")).ShouldContain("Cursed");
-        (await Client.GetAsync($"/api/v1/conditions/{id}", CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await GetNamesAsync("/api/v1/conditions?language=en")).ShouldNotContain("Cursed");
+        (await Client.GetAsync($"/api/v1/conditions/{id}", CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", otherToken);
         (await GetNamesAsync("/api/v1/conditions?language=en")).ShouldNotContain("Cursed");
         (await Client.GetAsync($"/api/v1/conditions/{id}", CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Homebrew_spell_is_absent_from_spells_and_search_for_its_owner()
+    {
+        var (ownerId, ownerToken) = await RegisterAsync("spellowner@caroteka.test", "SpellOwner");
+        var id = Guid.NewGuid();
+        await using (var connection = new NpgsqlConnection(Database.ConnectionString))
+        {
+            await connection.OpenAsync(CancellationToken);
+            await using var command = new NpgsqlCommand($"""
+                INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json, description_md,
+                    level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
+                    classes, damage_types, saving_throws)
+                VALUES ('{id}', 'fireball|hb:{ownerId:D}', 'en', 'Fireball Deluxe', 'HB', false, 'Homebrew', '{ownerId:D}', '{"{}"}', 'Mine.',
+                    3, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}');
+                """, connection);
+            await command.ExecuteNonQueryAsync(CancellationToken);
+        }
+
+        foreach (var token in new[] { null, ownerToken })
+        {
+            Client.DefaultRequestHeaders.Authorization = token is null ? null : new AuthenticationHeaderValue("Bearer", token);
+
+            (await GetNamesAsync("/api/v1/spells?language=en&search=fireball")).ShouldBe(["Fireball"]);
+            (await Client.GetAsync($"/api/v1/spells/{id}", CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await GetJsonAsync("/api/v1/search?q=fireball&language=en")).EnumerateArray()
+                .Select(item => item.GetProperty("name").GetString()).ShouldBe(["Fireball"]);
+        }
     }
 
     private async Task<(Guid UserId, string AccessToken)> RegisterAsync(string email, string userName)
