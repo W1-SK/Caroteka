@@ -12,6 +12,27 @@ public abstract class CompendiumEntry
     }
 
     protected CompendiumEntry(CompendiumCategory category, CompendiumEntryHeader header)
+        : this(header, () => CompendiumId.Create(category, header.Key, header.Language))
+    {
+    }
+
+    // User-created homebrew is never re-imported, so it gets a random id instead of the deterministic one:
+    // its key is derived from that id and therefore cannot be known in advance.
+    protected CompendiumEntry(CompendiumEntryHeader header, Guid id)
+        : this(header, () => id)
+    {
+        if (id == Guid.Empty)
+        {
+            throw new DomainException("Compendium id must not be empty.");
+        }
+
+        if (header.OwnerUserId is null)
+        {
+            throw new DomainException("Only homebrew content can have an explicit id.");
+        }
+    }
+
+    private CompendiumEntry(CompendiumEntryHeader header, Func<Guid> id)
     {
         ArgumentNullException.ThrowIfNull(header);
 
@@ -22,7 +43,7 @@ public abstract class CompendiumEntry
             throw new DomainException($"Language '{header.Language}' is not supported.");
         }
 
-        Id = CompendiumId.Create(category, header.Key, header.Language);
+        Id = id();
         Key = header.Key;
         Language = header.Language;
         OwnerUserId = header.OwnerUserId;

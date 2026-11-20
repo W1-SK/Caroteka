@@ -5,7 +5,20 @@ public sealed class Spell : CompendiumEntry
     public const int MinLevel = 0;
     public const int MaxLevel = 9;
 
+    public const string CustomSource = "Homebrew";
+    public const int CustomNameMaxLength = 80;
+    public const int CustomTextMaxLength = 200;
+    public const int CustomDescriptionMaxLength = 10_000;
+    public const int MaxCustomSpellsPerUser = 500;
+
+    private const string CustomKeyPrefix = "custom-";
+
     private Spell()
+    {
+    }
+
+    private Spell(CompendiumEntryHeader header, Guid id)
+        : base(header, id)
     {
     }
 
@@ -59,6 +72,80 @@ public sealed class Spell : CompendiumEntry
     public IReadOnlyList<string> SavingThrows { get; private set; } = [];
 
     public string? SavingThrowDisplay { get; private set; }
+
+    // Set only for custom spells; official records carry no edit history.
+    public DateTimeOffset? UpdatedAt { get; private set; }
+
+    // The key is derived from the id rather than the name, so renaming a custom spell keeps its key.
+    public static Spell CreateCustom(Guid id, Guid ownerUserId, string language, CustomSpellContent content, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        var key = CompendiumKey.ForHomebrew(CustomKeyPrefix + id.ToString("N"), ownerUserId);
+        var spell = new Spell(CustomHeader(key, language, ownerUserId, content), id);
+        spell.ApplyCustom(content, now);
+        return spell;
+    }
+
+    public void UpdateCustom(CustomSpellContent content, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        if (OwnerUserId is not { } owner || ContentOrigin != ContentOrigin.Homebrew)
+        {
+            throw new DomainException("Only custom spells can be edited.");
+        }
+
+        UpdateHeader(CustomHeader(Key, Language, owner, content));
+        ApplyCustom(content, now);
+    }
+
+    private static CompendiumEntryHeader CustomHeader(string key, string language, Guid ownerUserId, CustomSpellContent content) => new(
+        key,
+        language,
+        Required(content.Name, nameof(Name), CustomNameMaxLength),
+        OriginalName: null,
+        CustomSource,
+        Page: null,
+        ContentOrigin.Homebrew,
+        IsSrd: false,
+        ownerUserId,
+        DataJson: "{}");
+
+    // Classes, damage types and saving throws are free text (often Czech), so the token arrays stay empty
+    // instead of guessing: they only feed the public collection filters, which never list homebrew.
+    private void ApplyCustom(CustomSpellContent content, DateTimeOffset now)
+    {
+        if (!SpellSchools.TryNormalize(content.School, out var school))
+        {
+            throw new DomainException($"School must be one of: {string.Join(", ", SpellSchools.All)}.");
+        }
+
+        Apply(
+            content.Level,
+            school,
+            SpellSchools.Token(school),
+            Required(content.CastingTime, nameof(CastingTime), CustomTextMaxLength),
+            Required(content.Range, nameof(Range), CustomTextMaxLength),
+            Required(content.Components, nameof(Components), CustomTextMaxLength),
+            Required(content.Duration, nameof(Duration), CustomTextMaxLength),
+            content.IsRitual,
+            content.RequiresConcentration,
+            classes: null,
+            Optional(content.Classes, "Classes", CustomTextMaxLength),
+            damageTypes: null,
+            Optional(content.DamageTypes, "DamageTypes", CustomTextMaxLength),
+            savingThrows: null,
+            Optional(content.SavingThrow, "SavingThrow", CustomTextMaxLength));
+
+        if (content.Description is { Length: > CustomDescriptionMaxLength })
+        {
+            throw new DomainException($"Description must be at most {CustomDescriptionMaxLength} characters long.");
+        }
+
+        SetDescription(content.Description);
+        UpdatedAt = now;
+    }
 
     public void Update(
         CompendiumEntryHeader header,

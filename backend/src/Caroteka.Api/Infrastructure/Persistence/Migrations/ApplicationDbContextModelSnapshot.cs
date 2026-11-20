@@ -1848,6 +1848,10 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("source")
                         .HasColumnOrder(5);
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
                     b.HasKey("Id")
                         .HasName("pk_spells");
 
