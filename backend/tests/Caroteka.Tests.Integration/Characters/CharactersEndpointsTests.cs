@@ -398,7 +398,7 @@ public class CharactersEndpointsTests(PostgresFixture database) : DatabaseTest(d
     }
 
     [Fact]
-    public async Task Inventory_and_spellbook_validate_compendium_references_against_srd_and_visibility()
+    public async Task Inventory_and_spellbook_validate_compendium_references_against_srd_and_ownership()
     {
         using var factory = Database.CreateFactory().WithSetting("Compendium:SrdOnly", "true");
         using var ownerClient = CreateHttpsClient(factory);
@@ -473,14 +473,15 @@ public class CharactersEndpointsTests(PostgresFixture database) : DatabaseTest(d
         }, _cancellationToken);
         fullSpellBlocked.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
 
-        using var ownHbBlockedUnderSrd = await ownerClient.PatchAsJsonAsync($"/api/v1/characters/{charId}/spells", new
+        // The SRD lock governs official content only; a user's own homebrew stays referenceable.
+        using var ownHbAllowedUnderSrd = await ownerClient.PatchAsJsonAsync($"/api/v1/characters/{charId}/spells", new
         {
             spells = new object[]
             {
                 new { name = "Mage Spark", level = 1, isPrepared = true, school = "Evocation", compendiumSpellId = (Guid?)ownHbSpellId },
             },
         }, _cancellationToken);
-        ownHbBlockedUnderSrd.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        ownHbAllowedUnderSrd.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]

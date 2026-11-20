@@ -12,6 +12,7 @@ namespace Caroteka.Api.Features.Characters;
 public sealed class CharacterService(
     ApplicationDbContext db,
     IAccessPolicy accessPolicy,
+    CompendiumReferenceChecker compendiumReferences,
     TimeProvider timeProvider)
 {
     public async Task<PagedResult<CharacterListItemDto>> ListAsync(
@@ -160,8 +161,8 @@ public sealed class CharacterService(
         var character = await GetOwnedCharacterAsync(id, callerUserId, cancellationToken);
         var now = timeProvider.GetUtcNow();
 
-        await ValidateCompendiumItemReferencesAsync(request.Inventory, cancellationToken);
-        await ValidateCompendiumSpellReferencesAsync(request.Spellbook, cancellationToken);
+        await ValidateCompendiumItemReferencesAsync(request.Inventory, callerUserId, cancellationToken);
+        await ValidateCompendiumSpellReferencesAsync(request.Spellbook, callerUserId, cancellationToken);
 
         character.UpdateIdentity(
             request.Name,
@@ -236,7 +237,7 @@ public sealed class CharacterService(
         CancellationToken cancellationToken)
     {
         var character = await GetOwnedCharacterAsync(id, callerUserId, cancellationToken);
-        await ValidateCompendiumItemReferencesAsync(request, cancellationToken);
+        await ValidateCompendiumItemReferencesAsync(request, callerUserId, cancellationToken);
 
         character.ReplaceInventory(CharacterMapping.ToInventoryDomain(request), timeProvider.GetUtcNow());
         await db.SaveChangesAsync(cancellationToken);
@@ -250,7 +251,7 @@ public sealed class CharacterService(
         CancellationToken cancellationToken)
     {
         var character = await GetOwnedCharacterAsync(id, callerUserId, cancellationToken);
-        await ValidateCompendiumSpellReferencesAsync(request, cancellationToken);
+        await ValidateCompendiumSpellReferencesAsync(request, callerUserId, cancellationToken);
 
         var now = timeProvider.GetUtcNow();
         character.ReplaceSpellbook(CharacterMapping.ToSpellbookDomain(request, now), now);
@@ -305,51 +306,23 @@ public sealed class CharacterService(
         return character;
     }
 
-    // Relies on ApplicationDbContext global query filters (SrdOnly + Visibility) so non-SRD
-    // or private foreign homebrew entries are rejected as invalid references.
-    private async Task ValidateCompendiumItemReferencesAsync(InventoryDataDto inventory, CancellationToken cancellationToken)
-    {
-        var itemIds = inventory.Items
-            .Where(i => i.CompendiumItemId.HasValue)
-            .Select(i => i.CompendiumItemId!.Value)
-            .Distinct()
-            .ToList();
+    private Task ValidateCompendiumItemReferencesAsync(
+        InventoryDataDto inventory,
+        Guid callerUserId,
+        CancellationToken cancellationToken) =>
+        compendiumReferences.EnsureReferenceableAsync<Domain.Compendium.Item>(
+            inventory.Items.Where(i => i.CompendiumItemId.HasValue).Select(i => i.CompendiumItemId!.Value),
+            callerUserId,
+            "items",
+            cancellationToken);
 
-        if (itemIds.Count == 0)
-        {
-            return;
-        }
-
-        var existingCount = await db.Items
-            .AsNoTracking()
-            .CountAsync(i => itemIds.Contains(i.Id), cancellationToken);
-
-        if (existingCount != itemIds.Count)
-        {
-            throw new DomainException("One or more referenced compendium items do not exist or are not accessible.");
-        }
-    }
-
-    private async Task ValidateCompendiumSpellReferencesAsync(SpellbookDataDto spellbook, CancellationToken cancellationToken)
-    {
-        var spellIds = spellbook.Spells
-            .Where(s => s.CompendiumSpellId.HasValue)
-            .Select(s => s.CompendiumSpellId!.Value)
-            .Distinct()
-            .ToList();
-
-        if (spellIds.Count == 0)
-        {
-            return;
-        }
-
-        var existingCount = await db.Spells
-            .AsNoTracking()
-            .CountAsync(s => spellIds.Contains(s.Id), cancellationToken);
-
-        if (existingCount != spellIds.Count)
-        {
-            throw new DomainException("One or more referenced compendium spells do not exist or are not accessible.");
-        }
-    }
+    private Task ValidateCompendiumSpellReferencesAsync(
+        SpellbookDataDto spellbook,
+        Guid callerUserId,
+        CancellationToken cancellationToken) =>
+        compendiumReferences.EnsureReferenceableAsync<Domain.Compendium.Spell>(
+            spellbook.Spells.Where(s => s.CompendiumSpellId.HasValue).Select(s => s.CompendiumSpellId!.Value),
+            callerUserId,
+            "spells",
+            cancellationToken);
 }

@@ -17,6 +17,7 @@ public static class CompendiumServiceCollectionExtensions
     public static IServiceCollection AddCompendium(this IServiceCollection services)
     {
         services.AddScoped<CompendiumReader>();
+        services.AddScoped<CompendiumReferenceChecker>();
         services.AddScoped<SpellQueries>();
         services.AddScoped<MonsterQueries>();
         services.AddScoped<ItemQueries>();
