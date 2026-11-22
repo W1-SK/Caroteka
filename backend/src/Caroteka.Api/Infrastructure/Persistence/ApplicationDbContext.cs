@@ -5,6 +5,7 @@ using Caroteka.Domain.Campaigns;
 using Caroteka.Domain.Characters;
 using Caroteka.Domain.Compendium;
 using Caroteka.Domain.Identity;
+using Caroteka.Domain.Spellbooks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -55,6 +56,10 @@ public sealed class ApplicationDbContext(
     public DbSet<CampaignMember> CampaignMembers => Set<CampaignMember>();
 
     public DbSet<DmNote> DmNotes => Set<DmNote>();
+
+    public DbSet<Spellbook> Spellbooks => Set<Spellbook>();
+
+    public DbSet<SpellbookSpell> SpellbookSpells => Set<SpellbookSpell>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

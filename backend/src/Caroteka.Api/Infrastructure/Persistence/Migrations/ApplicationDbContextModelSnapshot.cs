@@ -2074,6 +2074,76 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Caroteka.Domain.Spellbooks.Spellbook", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CharacterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("character_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_spellbooks");
+
+                    b.HasIndex("CharacterId")
+                        .HasDatabaseName("ix_spellbooks_character_id")
+                        .HasFilter("character_id IS NOT NULL");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_spellbooks_owner_user_id");
+
+                    b.ToTable("spellbooks", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_spellbooks_title", "btrim(title) <> ''");
+                        });
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Spellbooks.SpellbookSpell", b =>
+                {
+                    b.Property<Guid>("SpellbookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("spellbook_id");
+
+                    b.Property<Guid>("SpellId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("spell_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("SpellbookId", "SpellId")
+                        .HasName("pk_spellbook_spells");
+
+                    b.HasIndex("SpellId")
+                        .HasDatabaseName("ix_spellbook_spells_spell_id");
+
+                    b.ToTable("spellbook_spells", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_spellbook_spells_position", "position >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Caroteka.Domain.Campaigns.Campaign", b =>
                 {
                     b.HasOne("Caroteka.Domain.Identity.User", null)
@@ -2338,6 +2408,39 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_user_roles_users_user_id");
                 });
 
+            modelBuilder.Entity("Caroteka.Domain.Spellbooks.Spellbook", b =>
+                {
+                    b.HasOne("Caroteka.Domain.Characters.Character", null)
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_spellbooks_characters_character_id");
+
+                    b.HasOne("Caroteka.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_spellbooks_users_owner_user_id");
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Spellbooks.SpellbookSpell", b =>
+                {
+                    b.HasOne("Caroteka.Domain.Compendium.Spell", null)
+                        .WithMany()
+                        .HasForeignKey("SpellId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_spellbook_spells_spells_spell_id");
+
+                    b.HasOne("Caroteka.Domain.Spellbooks.Spellbook", null)
+                        .WithMany("Spells")
+                        .HasForeignKey("SpellbookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_spellbook_spells_spellbooks_spellbook_id");
+                });
+
             modelBuilder.Entity("Caroteka.Domain.Campaigns.Campaign", b =>
                 {
                     b.Navigation("DmNotes");
@@ -2348,6 +2451,11 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Caroteka.Domain.Identity.User", b =>
                 {
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Caroteka.Domain.Spellbooks.Spellbook", b =>
+                {
+                    b.Navigation("Spells");
                 });
 #pragma warning restore 612, 618
         }
