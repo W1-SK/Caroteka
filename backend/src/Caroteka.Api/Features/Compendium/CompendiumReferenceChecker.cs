@@ -19,25 +19,42 @@ public sealed class CompendiumReferenceChecker(ApplicationDbContext db, IOptions
         where TEntry : CompendiumEntry
     {
         var distinct = ids.Distinct().ToList();
-        if (distinct.Count == 0)
-        {
-            return;
-        }
+        var found = await FindReferenceableAsync<TEntry>(distinct, callerUserId, cancellationToken);
 
-        var srdOnly = options.Value.SrdOnly;
-
-        // Only the SrdOnly filter is lifted; the Visibility filter stays as a second guard next to the explicit owner check.
-        var found = await db.Set<TEntry>()
-            .IgnoreQueryFilters([CompendiumQueryFilters.SrdOnly])
-            .AsNoTracking()
-            .Where(entry => distinct.Contains(entry.Id))
-            .CountAsync(
-                entry => entry.OwnerUserId == null ? !srdOnly || entry.IsSrd : entry.OwnerUserId == callerUserId,
-                cancellationToken);
-
-        if (found != distinct.Count)
+        if (found.Count != distinct.Count)
         {
             throw new DomainException($"One or more referenced compendium {resourcePlural} do not exist or are not accessible.");
         }
+    }
+
+    public async Task<HashSet<Guid>> FindReferenceableAsync<TEntry>(
+        IEnumerable<Guid> ids,
+        Guid callerUserId,
+        CancellationToken cancellationToken)
+        where TEntry : CompendiumEntry
+    {
+        var distinct = ids.Distinct().ToList();
+        if (distinct.Count == 0)
+        {
+            return [];
+        }
+
+        var found = await Referenceable<TEntry>(callerUserId)
+            .AsNoTracking()
+            .Where(entry => distinct.Contains(entry.Id))
+            .Select(entry => entry.Id)
+            .ToListAsync(cancellationToken);
+
+        return [.. found];
+    }
+
+    // Only the SrdOnly filter is lifted; the Visibility filter stays as a second guard next to the explicit owner check.
+    public IQueryable<TEntry> Referenceable<TEntry>(Guid callerUserId)
+        where TEntry : CompendiumEntry
+    {
+        var srdOnly = options.Value.SrdOnly;
+        return db.Set<TEntry>()
+            .IgnoreQueryFilters([CompendiumQueryFilters.SrdOnly])
+            .Where(entry => entry.OwnerUserId == null ? !srdOnly || entry.IsSrd : entry.OwnerUserId == callerUserId);
     }
 }
