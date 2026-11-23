@@ -48,6 +48,27 @@ public sealed class CompendiumReferenceChecker(ApplicationDbContext db, IOptions
         return [.. found];
     }
 
+    // Official entries that exist but are withheld by the SRD lock. Data that already references them keeps those
+    // references, so switching the lock on hides official content without destroying what users saved earlier.
+    public async Task<HashSet<Guid>> FindHiddenBySrdLockAsync<TEntry>(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+        where TEntry : CompendiumEntry
+    {
+        var distinct = ids.Distinct().ToList();
+        if (!options.Value.SrdOnly || distinct.Count == 0)
+        {
+            return [];
+        }
+
+        var found = await db.Set<TEntry>()
+            .IgnoreQueryFilters([CompendiumQueryFilters.SrdOnly])
+            .AsNoTracking()
+            .Where(entry => entry.OwnerUserId == null && !entry.IsSrd && distinct.Contains(entry.Id))
+            .Select(entry => entry.Id)
+            .ToListAsync(cancellationToken);
+
+        return [.. found];
+    }
+
     // Only the SrdOnly filter is lifted; the Visibility filter stays as a second guard next to the explicit owner check.
     public IQueryable<TEntry> Referenceable<TEntry>(Guid callerUserId)
         where TEntry : CompendiumEntry

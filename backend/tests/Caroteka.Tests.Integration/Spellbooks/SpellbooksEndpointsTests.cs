@@ -223,17 +223,44 @@ public class SpellbooksEndpointsTests(PostgresFixture database) : CompendiumApiT
     }
 
     [Fact]
-    public async Task Official_spells_hidden_by_the_srd_lock_are_left_out_of_the_response()
+    public async Task Official_spells_hidden_by_the_srd_lock_are_left_out_of_the_response_but_survive_updates()
     {
         var (jwt, _) = await RegisterAsync("elara");
         var (srdSpellId, _, _, _) = await OfficialSrdSpellAsync();
-        var nonSrdSpellId = (await QueryIdsAsync("SELECT id FROM spells WHERE owner_user_id IS NULL AND NOT is_srd ORDER BY key LIMIT 1")).Single();
-        var bookId = await CreateSpellbookAsync(jwt, "Kniha", null, srdSpellId);
+        var nonSrdSpellIds = (await QueryIdsAsync("SELECT id FROM spells WHERE owner_user_id IS NULL AND NOT is_srd ORDER BY key LIMIT 2")).ToArray();
+        nonSrdSpellIds.Length.ShouldBe(2);
+        var customSpellId = await CreateCustomSpellAsync(jwt, "Měsíční závoj", level: 2, school: "Illusion");
 
-        // Simulates a book saved while the deployment still served full content.
-        await ExecuteAsync($"INSERT INTO spellbook_spells (spellbook_id, spell_id, position) VALUES ('{bookId:D}', '{nonSrdSpellId:D}', 1)");
+        await using var fullContent = Database.CreateFactory();
+        using var fullClient = fullContent.CreateClient();
+
+        // Saved while the deployment still served full content.
+        Guid bookId;
+        using (var created = await SendAsync(fullClient, HttpMethod.Post, Route, jwt, new
+        {
+            title = "Kniha",
+            spells = new[] { nonSrdSpellIds[0], srdSpellId, nonSrdSpellIds[1] }.Select(id => new { spellId = id }).ToArray(),
+        }))
+        {
+            created.StatusCode.ShouldBe(HttpStatusCode.Created);
+            bookId = (await ReadJsonAsync(created)).GetProperty("id").GetGuid();
+        }
 
         SpellIds(await GetBookAsync(jwt, bookId)).ShouldBe([srdSpellId]);
+
+        using (var updated = await SendAsync(HttpMethod.Put, $"{Route}/{bookId}", jwt, new
+        {
+            title = "Kniha",
+            spells = new[] { new { spellId = customSpellId }, new { spellId = srdSpellId } },
+        }))
+        {
+            updated.StatusCode.ShouldBe(HttpStatusCode.OK);
+            SpellIds(await ReadJsonAsync(updated)).ShouldBe([customSpellId, srdSpellId]);
+        }
+
+        using var unlocked = await SendAsync(fullClient, HttpMethod.Get, $"{Route}/{bookId}", jwt);
+        unlocked.StatusCode.ShouldBe(HttpStatusCode.OK);
+        SpellIds(await ReadJsonAsync(unlocked)).ShouldBe([customSpellId, srdSpellId, nonSrdSpellIds[0], nonSrdSpellIds[1]]);
     }
 
     [Fact]
@@ -375,7 +402,10 @@ public class SpellbooksEndpointsTests(PostgresFixture database) : CompendiumApiT
         return (auth.GetProperty("accessToken").GetString()!, auth.GetProperty("userId").GetGuid());
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, string? jwt, object? body = null)
+    private Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, string? jwt, object? body = null) =>
+        SendAsync(Client, method, url, jwt, body);
+
+    private async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string url, string? jwt, object? body = null)
     {
         using var request = new HttpRequestMessage(method, url);
         if (jwt is not null)
@@ -388,7 +418,7 @@ public class SpellbooksEndpointsTests(PostgresFixture database) : CompendiumApiT
             request.Content = JsonContent.Create(body);
         }
 
-        return await Client.SendAsync(request, CancellationToken);
+        return await client.SendAsync(request, CancellationToken);
     }
 
     private async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response) =>

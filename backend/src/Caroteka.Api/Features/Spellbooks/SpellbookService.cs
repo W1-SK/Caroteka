@@ -55,6 +55,7 @@ public sealed class SpellbookService(
             ?? throw NotFoundException.For(Resource);
 
         var spellIds = await EnsureReferencesAsync(callerUserId, request, cancellationToken);
+        spellIds.AddRange(await HiddenEntriesToKeepAsync(spellbook, spellIds, cancellationToken));
         spellbook.Update(request.Title, request.CharacterId, spellIds, timeProvider.GetUtcNow());
 
         await db.SaveChangesAsync(cancellationToken);
@@ -71,12 +72,24 @@ public sealed class SpellbookService(
         }
     }
 
+    // The client never sees official spells hidden by the SRD lock, so it cannot send them back; a PUT keeps them
+    // after the requested list in their stored order instead of deleting them. They count toward MaxSpells.
+    private async Task<IEnumerable<Guid>> HiddenEntriesToKeepAsync(
+        Spellbook spellbook,
+        IReadOnlyCollection<Guid> requestedSpellIds,
+        CancellationToken cancellationToken)
+    {
+        var stored = spellbook.Spells.OrderBy(entry => entry.Position).Select(entry => entry.SpellId).ToList();
+        var hidden = await compendiumReferences.FindHiddenBySrdLockAsync<Spell>(stored, cancellationToken);
+        return stored.Where(spellId => hidden.Contains(spellId) && !requestedSpellIds.Contains(spellId));
+    }
+
     private IQueryable<Spellbook> Owned(Guid callerUserId) =>
         db.Spellbooks.Where(book => book.OwnerUserId == callerUserId);
 
     // The joined spells use the same rule as writes: official spells allowed by the current SRD lock plus the
     // caller's own homebrew. An official spell saved before the lock was switched on drops out of the response
-    // instead of leaking non-SRD content; the stored entry stays and reappears if the lock is lifted.
+    // instead of leaking non-SRD content; the stored entry survives updates and reappears if the lock is lifted.
     private IQueryable<SpellbookDto> Project(IQueryable<Spellbook> books, Guid callerUserId)
     {
         var spells = compendiumReferences.Referenceable<Spell>(callerUserId);
