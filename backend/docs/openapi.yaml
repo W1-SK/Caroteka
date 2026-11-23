@@ -11,6 +11,255 @@ servers:
         default: api.caroteka.cz
         description: Host name of the API server.
 paths:
+  /spellbooks:
+    get:
+      tags:
+        - Spellbooks
+      summary: List the current user's spellbooks
+      description: Most recently updated first and not paged; a user can have at most 50 spellbooks.
+      operationId: listSpellbooks
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpellbookDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
+    post:
+      tags:
+        - Spellbooks
+      summary: Create a spellbook
+      operationId: createSpellbook
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveSpellbookRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/SaveSpellbookRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/SaveSpellbookRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpellbookDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
+  '/spellbooks/{id}':
+    get:
+      tags:
+        - Spellbooks
+      summary: Get one of the current user's spellbooks
+      operationId: getSpellbook
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpellbookDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
+    put:
+      tags:
+        - Spellbooks
+      summary: 'Replace a spellbook''s title, character and spell list'
+      operationId: updateSpellbook
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveSpellbookRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/SaveSpellbookRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/SaveSpellbookRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpellbookDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpValidationProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
+    delete:
+      tags:
+        - Spellbooks
+      summary: Delete a spellbook
+      description: Custom spells in the book are not deleted.
+      operationId: deleteSpellbook
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: Seconds until the rate limit window resets.
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - bearerAuth: [ ]
   /admin/users:
     get:
       tags:
@@ -6191,6 +6440,21 @@ components:
           type: string
           description: Markdown; raw HTML is not rendered by clients.
           nullable: true
+    SaveSpellbookRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        characterId:
+          type: string
+          description: Optional; must be one of the current user's characters.
+          format: uuid
+          nullable: true
+        spells:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpellbookSpellReference'
+          description: 'The complete, ordered spell list. Each item may be a full SpellbookSpellDto, but only spellId is read.'
     SavingThrowEntryDto:
       type: object
       properties:
@@ -6258,6 +6522,65 @@ components:
         concentratingOnSpell:
           type: string
           nullable: true
+    SpellbookDto:
+      required:
+        - id
+        - title
+        - spells
+        - updatedAt
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        characterId:
+          type: string
+          format: uuid
+          nullable: true
+        characterName:
+          type: string
+          description: Name of the linked character; null when the book is not linked to a character.
+          nullable: true
+        spells:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpellbookSpellDto'
+          description: 'Spells in the order they were saved, with name, level and school read from the compendium at request time.'
+        updatedAt:
+          type: string
+          format: date-time
+    SpellbookSpellDto:
+      required:
+        - spellId
+        - isCustom
+        - name
+        - level
+        - school
+      type: object
+      properties:
+        spellId:
+          type: string
+          format: uuid
+        isCustom:
+          type: boolean
+          description: 'True for the current user''s custom spell, false for an official compendium spell.'
+        name:
+          type: string
+        level:
+          type: integer
+          format: int32
+        school:
+          type: string
+    SpellbookSpellReference:
+      type: object
+      properties:
+        spellId:
+          type: string
+          description: Id of an official compendium spell or of one of the current user's custom spells.
+          format: uuid
+      description: 'A spell in a save request. isCustom, name, level and school are derived by the server and ignored if sent.'
     SpellDto:
       required:
         - level
@@ -6482,6 +6805,7 @@ components:
       scheme: bearer
       bearerFormat: JWT
 tags:
+  - name: Spellbooks
   - name: Admin
   - name: Auth
   - name: Users

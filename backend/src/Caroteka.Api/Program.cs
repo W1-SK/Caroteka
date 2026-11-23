@@ -3,6 +3,7 @@ using Caroteka.Api.Features.Characters;
 using Caroteka.Api.Features.Compendium;
 using Caroteka.Api.Features.Homebrew;
 using Caroteka.Api.Features.Identity;
+using Caroteka.Api.Features.Spellbooks;
 using Caroteka.Api.Infrastructure.Configuration;
 using Caroteka.Api.Infrastructure.Correlation;
 using Caroteka.Api.Infrastructure.Errors;
@@ -33,6 +34,7 @@ builder.Services.AddIdentityModule();
 builder.Services.AddCharactersModule();
 builder.Services.AddCampaignsModule();
 builder.Services.AddHomebrewModule();
+builder.Services.AddSpellbooksModule();
 builder.Services.AddApiControllers();
 
 var app = builder.Build();
