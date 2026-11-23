@@ -59,7 +59,7 @@ public sealed class CustomSpellsController(CustomSpellService service, ICurrentU
 
     [HttpDelete("{id:guid}", Name = "deleteCustomSpell")]
     [EndpointSummary("Delete a custom spell")]
-    [EndpointDescription("Characters that reference the spell keep their own copy of its name and level.")]
+    [EndpointDescription("The spell is removed from every spellbook; characters that reference it keep their own copy of its name and level.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]

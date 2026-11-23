@@ -1172,7 +1172,7 @@ paths:
       tags:
         - Homebrew
       summary: Delete a custom spell
-      description: Characters that reference the spell keep their own copy of its name and level.
+      description: The spell is removed from every spellbook; characters that reference it keep their own copy of its name and level.
       operationId: deleteCustomSpell
       parameters:
         - name: id
