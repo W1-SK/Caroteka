@@ -14,6 +14,8 @@ public sealed class CustomSpellService(
     TimeProvider timeProvider)
 {
     private const string Resource = "Custom spell";
+    private const string ConflictMessage = "The custom spell was changed or deleted by another request; reload it and try again.";
+    private const string MissingReferenceMessage = "The request references data that no longer exists.";
 
     public Task<List<CustomSpellDto>> ListAsync(Guid callerUserId, CancellationToken cancellationToken) =>
         Owned(callerUserId)
@@ -48,7 +50,7 @@ public sealed class CustomSpellService(
             timeProvider.GetUtcNow());
 
         db.Spells.Add(spell);
-        await db.SaveChangesAsync(cancellationToken);
+        await WriteRaces.SaveChangesAsync(db, ConflictMessage, MissingReferenceMessage, cancellationToken);
         return CustomSpellDto.FromSpell(spell);
     }
 
@@ -60,7 +62,7 @@ public sealed class CustomSpellService(
     {
         var spell = await FindOwnedAsync(id, callerUserId, cancellationToken);
         spell.UpdateCustom(request.ToContent(), timeProvider.GetUtcNow());
-        await db.SaveChangesAsync(cancellationToken);
+        await WriteRaces.SaveChangesAsync(db, ConflictMessage, MissingReferenceMessage, cancellationToken);
         return CustomSpellDto.FromSpell(spell);
     }
 
@@ -70,7 +72,7 @@ public sealed class CustomSpellService(
     {
         var spell = await FindOwnedAsync(id, callerUserId, cancellationToken);
         db.Spells.Remove(spell);
-        await db.SaveChangesAsync(cancellationToken);
+        await WriteRaces.SaveChangesAsync(db, ConflictMessage, MissingReferenceMessage, cancellationToken);
     }
 
     private async Task<Spell> FindOwnedAsync(Guid id, Guid callerUserId, CancellationToken cancellationToken) =>

@@ -16,6 +16,8 @@ public sealed class SpellbookService(
     TimeProvider timeProvider)
 {
     private const string Resource = "Spellbook";
+    private const string ConflictMessage = "The spellbook was changed or deleted by another request; reload it and try again.";
+    private const string MissingReferenceMessage = "A referenced spell or character no longer exists.";
 
     public Task<List<SpellbookDto>> ListAsync(Guid callerUserId, CancellationToken cancellationToken) =>
         Project(Owned(callerUserId).OrderByDescending(book => book.UpdatedAt).ThenBy(book => book.Id), callerUserId)
@@ -39,7 +41,7 @@ public sealed class SpellbookService(
         var spellbook = Spellbook.Create(callerUserId, request.Title, request.CharacterId, spellIds, timeProvider.GetUtcNow());
 
         db.Spellbooks.Add(spellbook);
-        await db.SaveChangesAsync(cancellationToken);
+        await WriteRaces.SaveChangesAsync(db, ConflictMessage, MissingReferenceMessage, cancellationToken);
         return await GetAsync(spellbook.Id, callerUserId, cancellationToken);
     }
 
@@ -58,7 +60,7 @@ public sealed class SpellbookService(
         spellIds.AddRange(await HiddenEntriesToKeepAsync(spellbook, spellIds, cancellationToken));
         spellbook.Update(request.Title, request.CharacterId, spellIds, timeProvider.GetUtcNow());
 
-        await db.SaveChangesAsync(cancellationToken);
+        await WriteRaces.SaveChangesAsync(db, ConflictMessage, MissingReferenceMessage, cancellationToken);
         return await GetAsync(spellbook.Id, callerUserId, cancellationToken);
     }
 

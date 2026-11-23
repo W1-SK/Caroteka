@@ -1,0 +1,46 @@
+using Caroteka.Api.Infrastructure.Errors;
+using Caroteka.Api.Infrastructure.Persistence;
+using Caroteka.Domain;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Caroteka.Tests.Unit.Persistence;
+
+public class WriteRacesTests
+{
+    [Fact]
+    public void Unique_violation_becomes_a_conflict()
+    {
+        var translated = WriteRaces.Translate(Failure(PostgresErrorCodes.UniqueViolation), "conflict", "missing");
+
+        translated.ShouldBeOfType<ConflictException>().Message.ShouldBe("conflict");
+    }
+
+    [Fact]
+    public void Concurrency_failure_becomes_a_conflict()
+    {
+        var translated = WriteRaces.Translate(new DbUpdateConcurrencyException("0 rows affected"), "conflict", "missing");
+
+        translated.ShouldBeOfType<ConflictException>().Message.ShouldBe("conflict");
+    }
+
+    [Fact]
+    public void Foreign_key_violation_becomes_a_domain_error_with_the_generic_message()
+    {
+        var translated = WriteRaces.Translate(Failure(PostgresErrorCodes.ForeignKeyViolation), "conflict", "missing");
+
+        translated.ShouldBeOfType<DomainException>().Message.ShouldBe("missing");
+    }
+
+    [Theory]
+    [InlineData(PostgresErrorCodes.CheckViolation)]
+    [InlineData(PostgresErrorCodes.NotNullViolation)]
+    public void Other_database_errors_are_not_translated(string sqlState)
+    {
+        WriteRaces.Translate(Failure(sqlState), "conflict", "missing").ShouldBeNull();
+        WriteRaces.Translate(new DbUpdateException("no inner exception"), "conflict", "missing").ShouldBeNull();
+    }
+
+    private static DbUpdateException Failure(string sqlState) =>
+        new("save failed", new PostgresException("constraint failed", "ERROR", "ERROR", sqlState));
+}
