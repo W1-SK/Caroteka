@@ -1895,6 +1895,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_spells_homebrew_owner", "(content_origin = 'Homebrew') = (owner_user_id IS NOT NULL)");
 
+                            t.HasCheckConstraint("ck_spells_homebrew_updated_at", "owner_user_id IS NULL OR updated_at IS NOT NULL");
+
                             t.HasCheckConstraint("ck_spells_language", "language IN ('cs', 'en')");
 
                             t.HasCheckConstraint("ck_spells_level", "level BETWEEN 0 AND 9");

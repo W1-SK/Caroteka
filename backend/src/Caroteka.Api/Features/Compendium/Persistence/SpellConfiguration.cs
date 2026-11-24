@@ -12,6 +12,7 @@ internal sealed class SpellConfiguration : CompendiumEntryConfiguration<Spell>
     {
         table.HasCheckConstraint("ck_spells_level", $"level BETWEEN {Spell.MinLevel} AND {Spell.MaxLevel}");
         HasTokenCheck(table, "school_token");
+        table.HasCheckConstraint("ck_spells_homebrew_updated_at", "owner_user_id IS NULL OR updated_at IS NOT NULL");
     }
 
     protected override void ConfigureEntry(EntityTypeBuilder<Spell> builder)

@@ -166,6 +166,21 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
     }
 
     [Fact]
+    public async Task Homebrew_spell_requires_updated_at()
+    {
+        await using var connection = await OpenAsync();
+        var owner = Guid.NewGuid();
+        await InsertUserAsync(connection, owner);
+
+        var exception = await Should.ThrowAsync<PostgresException>(() => InsertSpellAsync(
+            connection, Guid.NewGuid(), $"fireball|hb:{owner:D}", "en", "Fireball",
+            origin: "Homebrew", isSrd: false, ownerUserId: owner, omitUpdatedAt: true));
+
+        exception.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        exception.ConstraintName.ShouldBe("ck_spells_homebrew_updated_at");
+    }
+
+    [Fact]
     public async Task Official_content_cannot_use_homebrew_key()
     {
         await using var connection = await OpenAsync();
@@ -460,18 +475,19 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         bool isSrd = true,
         Guid? ownerUserId = null,
         string[]? classes = null,
-        int? page = null)
+        int? page = null,
+        bool omitUpdatedAt = false)
     {
         await using var command = new NpgsqlCommand(
             """
             INSERT INTO spells (
                 id, key, language, name, original_name, source, page, is_srd, content_origin, owner_user_id, data_json,
                 level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
-                classes, damage_types, saving_throws)
+                classes, damage_types, saving_throws, updated_at)
             VALUES (
                 @id, @key, @language, @name, @originalName, 'PHB', @page, @isSrd, @origin, @owner, '{}'::jsonb,
                 3, 'Evocation', 'evocation', '1 action', '150 feet', 'V, S, M', 'Instantaneous', false, false,
-                @classes, '{}', '{}')
+                @classes, '{}', '{}', @updatedAt)
             """,
             connection);
 
@@ -485,6 +501,9 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
         command.Parameters.AddWithValue("origin", origin);
         command.Parameters.AddWithValue("owner", (object?)ownerUserId ?? DBNull.Value);
         command.Parameters.AddWithValue("classes", classes ?? []);
+        command.Parameters.AddWithValue(
+            "updatedAt",
+            ownerUserId is null || omitUpdatedAt ? DBNull.Value : DateTimeOffset.UtcNow);
 
         await command.ExecuteNonQueryAsync(_cancellationToken);
     }

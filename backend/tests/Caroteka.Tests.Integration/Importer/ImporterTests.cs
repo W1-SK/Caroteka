@@ -105,9 +105,9 @@ public class ImporterTests(PostgresFixture database) : DatabaseTest(database)
             VALUES ('{owner:D}', 'hb-{owner:N}@caroteka.test', 'hb-{owner:N}@caroteka.test', 'hb_{owner.ToString("N")[..12]}', 'hb_{owner.ToString("N")[..12]}', 'hash', now());
             INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
                 level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
-                classes, damage_types, saving_throws)
+                classes, damage_types, saving_throws, updated_at)
             VALUES (gen_random_uuid(), 'fireball|hb:{owner:D}', 'en', 'My Fireball', 'HB', false, 'Homebrew', '{owner:D}', '{"{}"}',
-                3, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}');
+                3, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}', now());
             INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, data_json,
                 level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
                 classes, damage_types, saving_throws)

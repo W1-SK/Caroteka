@@ -50,9 +50,9 @@ public class IdentitySchemaTests(PostgresFixture database) : DatabaseTest(databa
             $"""
             INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
                 level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
-                classes, damage_types, saving_throws)
+                classes, damage_types, saving_throws, updated_at)
             VALUES (gen_random_uuid(), 'owner-spark|hb:{userId:D}', 'en', 'Owner Spark', 'HB', false, 'Homebrew', @owner, '{"{}"}'::jsonb,
-                1, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}')
+                1, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}', now())
             """,
             connection))
         {

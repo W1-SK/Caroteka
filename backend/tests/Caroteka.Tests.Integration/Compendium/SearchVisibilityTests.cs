@@ -49,9 +49,9 @@ public class HomebrewSearchVisibilityTests(PostgresFixture database) : Compendiu
                 VALUES ('{owner}', 'hb-{owner:N}@caroteka.test', 'hb-{owner:N}@caroteka.test', 'hb_{owner.ToString("N")[..12]}', 'hb_{owner.ToString("N")[..12]}', 'hash', now());
                 INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
                     level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
-                    classes, damage_types, saving_throws)
+                    classes, damage_types, saving_throws, updated_at)
                 VALUES (gen_random_uuid(), 'homebrew-blast|hb:{owner}', 'en', 'Homebrew Blast', 'HB', false, 'Homebrew', '{owner}', '{"{}"}',
-                    3, 'Necromancy', 'necromancy', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}');
+                    3, 'Necromancy', 'necromancy', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}', now());
                 """, connection);
             await command.ExecuteNonQueryAsync(CancellationToken);
         }
@@ -95,9 +95,9 @@ public class HomebrewSearchVisibilityTests(PostgresFixture database) : Compendiu
             await using var command = new NpgsqlCommand($"""
                 INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json,
                     level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
-                    classes, damage_types, saving_throws)
+                    classes, damage_types, saving_throws, updated_at)
                 VALUES (gen_random_uuid(), 'homebrew-blast|hb:{owner:D}', 'en', 'Homebrew Blast', 'HB', false, 'Homebrew', '{owner:D}', '{"{}"}',
-                    3, 'Necromancy', 'necromancy', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}');
+                    3, 'Necromancy', 'necromancy', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}', now());
                 """, connection);
             await command.ExecuteNonQueryAsync(CancellationToken);
         }

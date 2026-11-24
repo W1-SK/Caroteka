@@ -638,9 +638,12 @@ public class CharactersEndpointsTests(PostgresFixture database) : DatabaseTest(d
         var fullSpell = new Spell(
             new CompendiumEntryHeader("tashas-brew|tce", "en", "Tasha Brew", null, "TCE", 115, ContentOrigin.Full, false, null, "{}"),
             2, "Transmutation", "transmutation", "1 action", "Self", "V, S", "1 minute", false, true, classes: ["Wizard"]);
-        var ownHbSpell = new Spell(
-            new CompendiumEntryHeader(CompendiumKey.ForHomebrew("mage-spark", ownerId), "en", "Mage Spark", null, "HB", 1, ContentOrigin.Homebrew, false, ownerId, "{}"),
-            1, "Evocation", "evocation", "1 action", "30 feet", "V", "Instantaneous", false, false, classes: ["Wizard"], damageTypes: ["lightning"]);
+        var ownHbSpell = Spell.CreateCustom(
+            Guid.CreateVersion7(),
+            ownerId,
+            "en",
+            new CustomSpellContent("Mage Spark", 1, "Evocation", "1 action", "30 feet", "V", "Instantaneous", "Wizard", false, false, "lightning", null, null),
+            DateTimeOffset.UtcNow);
 
         db.Items.AddRange(srdItem, fullItem, foreignHbItem);
         db.Spells.AddRange(srdSpell, fullSpell, ownHbSpell);

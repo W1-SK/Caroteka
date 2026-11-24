@@ -131,9 +131,9 @@ public class HomebrewVisibilityTests(PostgresFixture database) : CompendiumApiTe
             await using var command = new NpgsqlCommand($"""
                 INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json, description_md,
                     level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
-                    classes, damage_types, saving_throws)
+                    classes, damage_types, saving_throws, updated_at)
                 VALUES ('{id}', 'fireball|hb:{ownerId:D}', 'en', 'Fireball Deluxe', 'HB', false, 'Homebrew', '{ownerId:D}', '{"{}"}', 'Mine.',
-                    3, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}');
+                    3, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}', now());
                 """, connection);
             await command.ExecuteNonQueryAsync(CancellationToken);
         }

@@ -39,9 +39,9 @@ public class DescriptionRefresherTests(PostgresFixture database) : DatabaseTest(
             VALUES ('{owner:D}', 'hb-{owner:N}@caroteka.test', 'hb-{owner:N}@caroteka.test', 'hb_{owner.ToString("N")[..12]}', 'hb_{owner.ToString("N")[..12]}', 'hash', now());
             INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json, description_md,
                 level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
-                classes, damage_types, saving_throws)
+                classes, damage_types, saving_throws, updated_at)
             VALUES (gen_random_uuid(), 'blast|hb:{owner:D}', 'en', 'Blast', 'HB', false, 'Homebrew', '{owner:D}', '{"{\"entries\": [\"Rendered differently.\"]}"}', 'Mine',
-                1, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}');
+                1, 'Evocation', 'evocation', '1 action', 'Self', 'V', 'Instantaneous', false, false, '{"{}"}', '{"{}"}', '{"{}"}', now());
             """);
 
         var dryRun = await RunAsync(dryRun: true);
