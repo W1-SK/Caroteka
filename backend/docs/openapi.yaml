@@ -1340,9 +1340,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/spells/{id}':
     get:
       tags:
@@ -1381,9 +1379,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /search:
     get:
       tags:
@@ -1444,9 +1440,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /search/filters:
     get:
       tags:
@@ -1493,9 +1487,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /races:
     get:
       tags:
@@ -1584,9 +1576,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/races/{id}':
     get:
       tags:
@@ -1625,9 +1615,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /monsters:
     get:
       tags:
@@ -1738,9 +1726,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/monsters/{id}':
     get:
       tags:
@@ -1779,9 +1765,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /items:
     get:
       tags:
@@ -1879,9 +1863,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/items/{id}':
     get:
       tags:
@@ -1920,9 +1902,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /feats:
     get:
       tags:
@@ -2011,9 +1991,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/feats/{id}':
     get:
       tags:
@@ -2052,9 +2030,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /conditions:
     get:
       tags:
@@ -2143,9 +2119,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/conditions/{id}':
     get:
       tags:
@@ -2184,9 +2158,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /classes:
     get:
       tags:
@@ -2280,9 +2252,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/classes/{id}':
     get:
       tags:
@@ -2321,9 +2291,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /books:
     get:
       tags:
@@ -2412,9 +2380,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/books/{id}':
     get:
       tags:
@@ -2453,9 +2419,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /backgrounds:
     get:
       tags:
@@ -2539,9 +2503,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/backgrounds/{id}':
     get:
       tags:
@@ -2580,9 +2542,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /adventures:
     get:
       tags:
@@ -2678,9 +2638,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   '/adventures/{id}':
     get:
       tags:
@@ -2719,9 +2677,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-      security:
-        - { }
-        - bearerAuth: [ ]
+      security: [ ]
   /characters:
     get:
       tags:

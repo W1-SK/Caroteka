@@ -40,14 +40,23 @@ public class OpenApiSnapshotTests
         var json = await factory.CreateClient().GetStringAsync("/openapi/v1.json", _cancellationToken);
         var paths = JsonNode.Parse(json)!["paths"]!.AsObject();
 
-        string[] anonymous = ["POST /auth/register", "POST /auth/login", "POST /auth/refresh", "GET /campaigns/invite/{code}"];
-        string[] optionalBearer = ["GET /characters/{id}", "GET /search", "GET /spells", "GET /spells/{id}"];
+        // The compendium serves official content only, so its responses never depend on the caller.
+        string[] collections = ["spells", "monsters", "items", "classes", "races", "backgrounds", "feats", "conditions", "books", "adventures"];
+        HashSet<string> anonymous =
+        [
+            "POST /auth/register", "POST /auth/login", "POST /auth/refresh", "GET /campaigns/invite/{code}",
+            "GET /search", "GET /search/filters",
+            .. collections.SelectMany(collection => new[] { $"GET /{collection}", $"GET /{collection}/{{id}}" }),
+        ];
+        HashSet<string> optionalBearer = ["GET /characters/{id}"];
+        var seen = new HashSet<string>();
 
         foreach (var (path, item) in paths)
         {
             foreach (var (method, operation) in item!.AsObject())
             {
                 var name = $"{method.ToUpperInvariant()} {path}";
+                seen.Add(name);
                 var security = operation!["security"].ShouldNotBeNull(name).AsArray();
                 var responses = operation["responses"]!.AsObject();
 
@@ -66,20 +75,17 @@ public class OpenApiSnapshotTests
 
                 // Optional bearer is an empty requirement next to bearerAuth; everything else requires the token.
                 var optional = security.Count == 2 && security[0]!.AsObject().Count == 0;
-                if (optionalBearer.Contains(name))
-                {
-                    optional.ShouldBeTrue(name);
-                }
-
+                optional.ShouldBe(optionalBearer.Contains(name), name);
                 security[^1]!.AsObject().ContainsKey("bearerAuth").ShouldBeTrue(name);
                 if (!optional)
                 {
                     security.Count.ShouldBe(1, name);
                     responses.ContainsKey("401").ShouldBeTrue(name);
                 }
-
             }
         }
+
+        anonymous.Concat(optionalBearer).Except(seen).ShouldBeEmpty();
     }
 
     [Fact]

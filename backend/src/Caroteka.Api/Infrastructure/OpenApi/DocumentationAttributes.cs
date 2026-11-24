@@ -12,6 +12,6 @@ public sealed class DocumentedValuesAttribute(params string[] values) : Attribut
 }
 
 // Marks an anonymous endpoint whose response depends on the caller when a bearer token is sent
-// (own private characters, own homebrew); the document lists the token as optional.
+// (e.g. the owner's private character); the document lists the token as optional.
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class DocumentedOptionalAuthenticationAttribute : Attribute;
