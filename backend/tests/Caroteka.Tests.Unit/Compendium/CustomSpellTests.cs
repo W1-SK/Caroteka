@@ -51,6 +51,18 @@ public class CustomSpellTests
     }
 
     [Fact]
+    public void Timestamp_is_truncated_to_database_precision()
+    {
+        var spell = Spell.CreateCustom(Id, Owner, CompendiumLanguage.Czech, Content(), Now.AddTicks(1_234_567));
+
+        spell.UpdatedAt.ShouldBe(Now.AddTicks(1_234_560));
+
+        spell.UpdateCustom(Content(), Now.AddTicks(9));
+
+        spell.UpdatedAt.ShouldBe(Now);
+    }
+
+    [Fact]
     public void Official_spell_cannot_be_edited_as_custom()
     {
         var official = new Spell(

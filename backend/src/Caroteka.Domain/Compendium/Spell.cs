@@ -144,7 +144,9 @@ public sealed class Spell : CompendiumEntry
         }
 
         SetDescription(content.Description);
-        UpdatedAt = now;
+
+        // timestamptz keeps microseconds; truncating here makes the value returned by a write equal to later reads.
+        UpdatedAt = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
     }
 
     public void Update(

@@ -43,6 +43,10 @@ public class CustomSpellsEndpointsTests(PostgresFixture database) : CompendiumAp
         spell.TryGetProperty("dataJson", out _).ShouldBeFalse();
         spell.TryGetProperty("key", out _).ShouldBeFalse();
         var createdAt = spell.GetProperty("updatedAt").GetDateTimeOffset();
+        using (var createdDetail = await SendAsync(HttpMethod.Get, $"{Route}/{spellId}", aliceJwt))
+        {
+            (await ReadJsonAsync(createdDetail)).GetRawText().ShouldBe(spell.GetRawText());
+        }
 
         using var bobCreated = await SendAsync(HttpMethod.Post, Route, bobJwt, ValidRequest("Bobova jiskra", school: "Evocation"));
         bobCreated.StatusCode.ShouldBe(HttpStatusCode.Created);
@@ -70,7 +74,9 @@ public class CustomSpellsEndpointsTests(PostgresFixture database) : CompendiumAp
 
         using (var detail = await SendAsync(HttpMethod.Get, $"{Route}/{spellId}", aliceJwt))
         {
-            (await ReadJsonAsync(detail)).GetProperty("name").GetString().ShouldBe("Sluneční závoj");
+            var stored = await ReadJsonAsync(detail);
+            stored.GetProperty("name").GetString().ShouldBe("Sluneční závoj");
+            stored.GetRawText().ShouldBe(updatedSpell.GetRawText());
         }
 
         // Character spells may reference official SRD spells and the caller's own custom spells only.
