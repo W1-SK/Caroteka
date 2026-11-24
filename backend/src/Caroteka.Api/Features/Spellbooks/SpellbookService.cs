@@ -20,7 +20,7 @@ public sealed class SpellbookService(
     private const string MissingReferenceMessage = "A referenced spell or character no longer exists.";
 
     public Task<List<SpellbookDto>> ListAsync(Guid callerUserId, CancellationToken cancellationToken) =>
-        Project(Owned(callerUserId).OrderByDescending(book => book.UpdatedAt).ThenBy(book => book.Id), callerUserId)
+        Project(Owned(callerUserId).OrderByDescending(book => book.UpdatedAt).ThenByDescending(book => book.Id), callerUserId)
             .Take(Spellbook.MaxSpellbooksPerUser)
             .ToListAsync(cancellationToken);
 

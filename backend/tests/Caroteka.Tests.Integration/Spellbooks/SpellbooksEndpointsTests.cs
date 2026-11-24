@@ -85,6 +85,9 @@ public class SpellbooksEndpointsTests(PostgresFixture database) : CompendiumApiT
         using var second = await SendAsync(HttpMethod.Post, Route, jwt, new { title = "Druhá", spells = Array.Empty<object>() });
         second.StatusCode.ShouldBe(HttpStatusCode.Created);
         var secondId = (await ReadJsonAsync(second)).GetProperty("id").GetGuid();
+
+        // Two requests can land on the same clock reading on coarse timers, so the order is made explicit.
+        await ExecuteAsync($"UPDATE spellbooks SET updated_at = updated_at - interval '1 minute' WHERE id = '{bookId:D}'");
         (await ListIdsAsync(jwt)).ShouldBe([secondId, bookId]);
 
         using var deleted = await SendAsync(HttpMethod.Delete, $"{Route}/{bookId}", jwt);
