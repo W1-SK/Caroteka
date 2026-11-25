@@ -47,7 +47,7 @@ public sealed record CustomSpellDto
 
     public required DateTimeOffset UpdatedAt { get; init; }
 
-    // Rows written through the API always have UpdatedAt; the fallback only covers homebrew inserted by other means.
+    // ck_spells_homebrew_updated_at guarantees UpdatedAt for every owned spell.
     internal static readonly Expression<Func<Spell, CustomSpellDto>> Projection = spell => new CustomSpellDto
     {
         Id = spell.Id,
@@ -66,7 +66,7 @@ public sealed record CustomSpellDto
         DamageTypes = spell.DamageTypesDisplay,
         SavingThrow = spell.SavingThrowDisplay,
         Description = spell.DescriptionMd ?? string.Empty,
-        UpdatedAt = spell.UpdatedAt ?? DateTimeOffset.UnixEpoch,
+        UpdatedAt = spell.UpdatedAt!.Value,
     };
 
     internal static readonly Func<Spell, CustomSpellDto> FromSpell = Projection.Compile();
