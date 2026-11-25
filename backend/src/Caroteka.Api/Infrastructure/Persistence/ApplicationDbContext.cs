@@ -19,7 +19,10 @@ public sealed class ApplicationDbContext(
     // Referenced from the query filters, so EF reads them per context instance instead of baking them into the model.
     // Without options the lock stays on; tools that need every row (the importer) use IgnoreQueryFilters().
     private readonly bool _srdOnly = compendium?.Value.SrdOnly ?? true;
-    private readonly Guid? _currentUserId = currentUser?.UserId;
+
+    // Read lazily: EF evaluates it on every query execution. Authentication itself queries this scoped context
+    // before HttpContext.User is set, so a value captured in the constructor would stay anonymous for the request.
+    private Guid? CurrentUserId => currentUser?.UserId;
 
     public DbSet<Spell> Spells => Set<Spell>();
 
@@ -93,7 +96,7 @@ public sealed class ApplicationDbContext(
         search.HasQueryFilter(CompendiumQueryFilters.SrdOnly, entry => !_srdOnly || entry.IsSrd);
         search.HasQueryFilter(
             CompendiumQueryFilters.Visibility,
-            entry => entry.OwnerUserId == null || (_currentUserId != null && entry.OwnerUserId == _currentUserId));
+            entry => entry.OwnerUserId == null || (CurrentUserId != null && entry.OwnerUserId == CurrentUserId));
     }
 
     private void ApplyCompendiumFilters<TEntry>(ModelBuilder modelBuilder)
@@ -105,6 +108,6 @@ public sealed class ApplicationDbContext(
         // TODO: let campaign members see shared homebrew in B1
         entity.HasQueryFilter(
             CompendiumQueryFilters.Visibility,
-            entry => entry.OwnerUserId == null || (_currentUserId != null && entry.OwnerUserId == _currentUserId));
+            entry => entry.OwnerUserId == null || (CurrentUserId != null && entry.OwnerUserId == CurrentUserId));
     }
 }
