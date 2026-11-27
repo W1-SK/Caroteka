@@ -113,4 +113,96 @@ public class UserTests
     {
         Should.Throw<DomainException>(() => User.Create("a@b.test", userName, "hash", Now));
     }
+
+    [Fact]
+    public void Create_assigns_a_random_security_stamp()
+    {
+        var first = User.Create("frodo@shire.test", "Frodo", "hash", Now);
+        var second = User.Create("sam@shire.test", "Samwise", "hash", Now);
+
+        first.SecurityStamp.ShouldNotBe(Guid.Empty);
+        first.SecurityStamp.ShouldNotBe(second.SecurityStamp);
+    }
+
+    [Fact]
+    public void RotateSecurityStamp_replaces_the_stamp()
+    {
+        var user = User.Create("frodo@shire.test", "Frodo", "hash", Now);
+        var original = user.SecurityStamp;
+
+        user.RotateSecurityStamp();
+
+        user.SecurityStamp.ShouldNotBe(original);
+        user.SecurityStamp.ShouldNotBe(Guid.Empty);
+    }
+
+    [Fact]
+    public void ChangePassword_rotates_security_stamp()
+    {
+        var user = User.Create("frodo@shire.test", "Frodo", "hash", Now);
+        var original = user.SecurityStamp;
+
+        user.ChangePassword("new-hash");
+
+        user.PasswordHash.ShouldBe("new-hash");
+        user.SecurityStamp.ShouldNotBe(original);
+    }
+
+    [Fact]
+    public void UpgradePasswordHash_keeps_security_stamp()
+    {
+        var user = User.Create("frodo@shire.test", "Frodo", "hash", Now);
+        var original = user.SecurityStamp;
+
+        user.UpgradePasswordHash("rehashed");
+
+        user.PasswordHash.ShouldBe("rehashed");
+        user.SecurityStamp.ShouldBe(original);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void UpgradePasswordHash_rejects_empty_hash(string hash)
+    {
+        var user = User.Create("frodo@shire.test", "Frodo", "hash", Now);
+
+        Should.Throw<DomainException>(() => user.UpgradePasswordHash(hash));
+    }
+
+    [Fact]
+    public void ChangeEmail_rotates_security_stamp()
+    {
+        var user = User.Create("frodo@shire.test", "Frodo", "hash", Now);
+        var original = user.SecurityStamp;
+
+        user.ChangeEmail("frodo.baggins@shire.test");
+
+        user.SecurityStamp.ShouldNotBe(original);
+    }
+
+    [Fact]
+    public void RevokeRole_rotates_security_stamp_only_when_a_role_is_removed()
+    {
+        var user = User.Create("dm@caroteka.test", "DungeonMaster", "hash", Now);
+        user.GrantRole(AppRole.DungeonMaster);
+        var afterGrant = user.SecurityStamp;
+
+        user.RevokeRole(AppRole.Admin);
+        user.SecurityStamp.ShouldBe(afterGrant);
+
+        user.RevokeRole(AppRole.DungeonMaster);
+        user.SecurityStamp.ShouldNotBe(afterGrant);
+    }
+
+    [Fact]
+    public void GrantRole_keeps_security_stamp()
+    {
+        var user = User.Create("dm@caroteka.test", "DungeonMaster", "hash", Now);
+        var original = user.SecurityStamp;
+
+        user.GrantRole(AppRole.DungeonMaster);
+
+        user.SecurityStamp.ShouldBe(original);
+    }
 }

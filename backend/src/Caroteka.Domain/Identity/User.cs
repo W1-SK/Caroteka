@@ -36,6 +36,9 @@ public sealed partial class User
 
     public string? AvatarUrl { get; private set; }
 
+    // Embedded in access tokens; any change invalidates every token issued before it.
+    public Guid SecurityStamp { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public IReadOnlyCollection<UserRole> Roles => _roles;
@@ -74,6 +77,7 @@ public sealed partial class User
             NormalizedUserName = normalizedUserName,
             PasswordHash = passwordHash,
             AvatarUrl = normalizedAvatar,
+            SecurityStamp = Guid.NewGuid(),
             CreatedAt = createdAt,
         };
 
@@ -135,18 +139,21 @@ public sealed partial class User
         if (existing is not null)
         {
             _roles.Remove(existing);
+            RotateSecurityStamp();
         }
     }
 
     public void ChangePassword(string newPasswordHash)
     {
-        if (string.IsNullOrWhiteSpace(newPasswordHash))
-        {
-            throw new DomainException("Password hash must not be empty.");
-        }
-
-        PasswordHash = newPasswordHash;
+        SetPasswordHash(newPasswordHash);
+        RotateSecurityStamp();
     }
+
+    // Re-hashing the same password with newer parameters is not a credential change,
+    // so it must not sign the user out of other sessions.
+    public void UpgradePasswordHash(string rehashedPassword) => SetPasswordHash(rehashedPassword);
+
+    public void RotateSecurityStamp() => SecurityStamp = Guid.NewGuid();
 
     public void ChangeEmail(string newEmail)
     {
@@ -158,6 +165,7 @@ public sealed partial class User
 
         Email = trimmed;
         NormalizedEmail = normalized;
+        RotateSecurityStamp();
     }
 
     public void UpdateProfile(string userName)
@@ -165,6 +173,16 @@ public sealed partial class User
         var normalized = ValidateUserName(userName, out var trimmed);
         UserName = trimmed;
         NormalizedUserName = normalized;
+    }
+
+    private void SetPasswordHash(string passwordHash)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash))
+        {
+            throw new DomainException("Password hash must not be empty.");
+        }
+
+        PasswordHash = passwordHash;
     }
 
     private static string ValidateEmail(string? email, out string trimmed)

@@ -70,7 +70,7 @@ public sealed partial class Login(
 
         if (passwordHasher.NeedsRehash(user.PasswordHash))
         {
-            user.ChangePassword(await passwordHasher.HashAsync(request.Password, cancellationToken));
+            user.UpgradePasswordHash(await passwordHasher.HashAsync(request.Password, cancellationToken));
         }
 
         user.ResetLockout();
