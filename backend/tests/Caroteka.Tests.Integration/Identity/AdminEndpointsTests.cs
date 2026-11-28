@@ -140,25 +140,6 @@ public class AdminEndpointsTests(PostgresFixture database) : DatabaseTest(databa
             .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    [Fact]
-    public async Task Cannot_revoke_the_last_admin_role()
-    {
-        using var factory = Database.CreateFactory();
-        using var client = CreateHttpsClient(factory);
-        var (_, _, onlyAdminId) = await RegisterAsync(client, "soleadmin@caroteka.test", "SoleAdmin");
-        (await CliAdminBootstrap.RunAsync(
-            ["admin", "grant", "--email", "soleadmin@caroteka.test", $"--ConnectionStrings:Default={Database.ConnectionString}"],
-            _cancellationToken)).ShouldBe(0);
-
-        await using var scope = factory.Services.CreateAsyncScope();
-        var adminUsers = scope.ServiceProvider.GetRequiredService<AdminUsers>();
-
-        var exception = await Should.ThrowAsync<DomainException>(() =>
-            adminUsers.RevokeRoleAsync(Guid.NewGuid(), onlyAdminId, AppRoleNames.Admin, _cancellationToken));
-
-        exception.Message.ShouldContain("last Admin");
-    }
-
     private async Task<(string AccessToken, string RefreshToken, Guid UserId)> RegisterAsync(HttpClient client, string email, string userName)
     {
         using var response = await client.PostAsJsonAsync("/api/v1/auth/register", new

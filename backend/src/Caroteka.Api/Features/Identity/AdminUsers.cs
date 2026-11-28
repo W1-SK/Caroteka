@@ -7,6 +7,7 @@ using Caroteka.Domain;
 using Caroteka.Domain.Identity;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Caroteka.Api.Features.Identity;
 
@@ -112,21 +113,42 @@ public sealed partial class AdminUsers(ApplicationDbContext db, TimeProvider tim
             throw new DomainException($"Role '{roleName}' is not supported.");
         }
 
-        var user = await db.Users
+        await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken))
+        {
+            await EnsureCallerIsAdminAsync(callerUserId, cancellationToken);
+
+            var user = await LoadUserAsync(targetUserId, cancellationToken);
+            var hadRole = user.Roles.Any(assignment => assignment.Role == role);
+            user.GrantRole(role);
+
+            if (hadRole)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return ToDto(user, timeProvider.GetUtcNow());
+            }
+
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                LogRoleGranted(logger, targetUserId, role, callerUserId);
+                return ToDto(user, timeProvider.GetUtcNow());
+            }
+            catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                // A parallel grant of the same role committed first; the outcome the caller asked for already holds.
+                await transaction.RollbackAsync(cancellationToken);
+            }
+        }
+
+        db.ChangeTracker.Clear();
+        var current = await db.Users
+            .AsNoTracking()
             .Include(candidate => candidate.Roles)
             .SingleOrDefaultAsync(candidate => candidate.Id == targetUserId, cancellationToken)
             ?? throw NotFoundException.For("User");
 
-        var hadRole = user.Roles.Any(assignment => assignment.Role == role);
-        user.GrantRole(role);
-
-        if (!hadRole)
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            LogRoleGranted(logger, targetUserId, role, callerUserId);
-        }
-
-        return ToDto(user, timeProvider.GetUtcNow());
+        return ToDto(current, timeProvider.GetUtcNow());
     }
 
     public async Task<AdminUserDto> RevokeRoleAsync(Guid callerUserId, Guid targetUserId, string roleName, CancellationToken cancellationToken)
@@ -151,22 +173,30 @@ public sealed partial class AdminUsers(ApplicationDbContext db, TimeProvider tim
 
         if (role == AppRole.Admin)
         {
-            // Lock all Admin role rows so concurrent revocations cannot drop the last Admin.
+            // Lock all Admin rows, including the caller's, in one ordered statement instead of taking a share lock on
+            // the caller's row first: two admins revoking each other then serialize here rather than deadlocking,
+            // and the loser sees that the caller no longer holds Admin.
             var adminIds = await db.UserRoles
-                .FromSqlRaw("SELECT user_id, role FROM user_roles WHERE role = 'Admin' FOR UPDATE")
+                .FromSql($"SELECT user_id, role FROM user_roles WHERE role = 'Admin' ORDER BY user_id FOR UPDATE")
                 .Select(assignment => assignment.UserId)
                 .ToListAsync(cancellationToken);
+
+            if (!adminIds.Contains(callerUserId))
+            {
+                throw CallerNotAdmin();
+            }
 
             if (adminIds.Contains(targetUserId) && adminIds.Count <= 1)
             {
                 throw new DomainException("Cannot remove the last Admin.");
             }
         }
+        else
+        {
+            await EnsureCallerIsAdminAsync(callerUserId, cancellationToken);
+        }
 
-        var user = await db.Users
-            .Include(candidate => candidate.Roles)
-            .SingleOrDefaultAsync(candidate => candidate.Id == targetUserId, cancellationToken)
-            ?? throw NotFoundException.For("User");
+        var user = await LoadUserAsync(targetUserId, cancellationToken);
 
         var hadRole = user.Roles.Any(assignment => assignment.Role == role);
         user.RevokeRole(role);
@@ -192,6 +222,29 @@ public sealed partial class AdminUsers(ApplicationDbContext db, TimeProvider tim
         await transaction.CommitAsync(cancellationToken);
         return ToDto(user, now);
     }
+
+    // The caller's token was validated against the database at authentication time, but a revocation may commit
+    // between that check and this transaction; the share lock keeps the caller's Admin row until we commit.
+    private async Task EnsureCallerIsAdminAsync(Guid callerUserId, CancellationToken cancellationToken)
+    {
+        var isAdmin = await db.UserRoles
+            .FromSql($"SELECT user_id, role FROM user_roles WHERE user_id = {callerUserId} AND role = 'Admin' FOR SHARE")
+            .Select(assignment => assignment.UserId)
+            .ToListAsync(cancellationToken);
+
+        if (isAdmin.Count == 0)
+        {
+            throw CallerNotAdmin();
+        }
+    }
+
+    private async Task<User> LoadUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Users
+            .Include(candidate => candidate.Roles)
+            .SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken)
+        ?? throw NotFoundException.For("User");
+
+    private static ForbiddenException CallerNotAdmin() => new("Only an Admin can change user roles.");
 
     private static AdminUserDto ToDto(User user, DateTimeOffset now) => new()
     {
