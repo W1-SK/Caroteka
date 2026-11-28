@@ -35,11 +35,12 @@ public static class AuthenticationSetup
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),
                     NameClaimType = JwtRegisteredClaimNames.UniqueName,
-                    RoleClaimType = "role",
+                    RoleClaimType = AppClaimTypes.Role,
                 };
 
                 options.Events = new JwtBearerEvents
                 {
+                    OnTokenValidated = SecurityStampValidator.ValidateAsync,
                     OnChallenge = async context =>
                     {
                         context.HandleResponse();

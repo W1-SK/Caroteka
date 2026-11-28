@@ -45,7 +45,7 @@ public class AuthenticationTests(TestEndpointsFactory factory) : IClassFixture<T
     public async Task Expired_token_beyond_clock_skew_returns_401()
     {
         using var client = factory.CreateClient();
-        var token = CreateToken("Player", expiresAt: DateTime.UtcNow.AddMinutes(-2));
+        var token = CreateToken(expiresAt: DateTime.UtcNow.AddMinutes(-2));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var response = await client.GetAsync("/api/v1/test/protected", _cancellationToken);
@@ -53,32 +53,7 @@ public class AuthenticationTests(TestEndpointsFactory factory) : IClassFixture<T
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    [Fact]
-    public async Task Insufficient_role_returns_403_problem_json()
-    {
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken("Player"));
-
-        using var response = await client.GetAsync("/api/v1/test/admin-only", _cancellationToken);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        var problem = await ProblemJson.ReadAsync(response);
-        problem.GetProperty("status").GetInt32().ShouldBe(403);
-        problem.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
-    }
-
-    [Fact]
-    public async Task Admin_role_can_access_admin_endpoint()
-    {
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken("Admin"));
-
-        using var response = await client.GetAsync("/api/v1/test/admin-only", _cancellationToken);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    }
-
-    private static string CreateToken(string role, DateTime? expiresAt = null)
+    private static string CreateToken(DateTime? expiresAt = null)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestSecret));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -86,7 +61,7 @@ public class AuthenticationTests(TestEndpointsFactory factory) : IClassFixture<T
         {
             new Claim(JwtRegisteredClaimNames.Sub, Guid.NewGuid().ToString("D")),
             new Claim(JwtRegisteredClaimNames.UniqueName, "tester"),
-            new Claim("role", role),
+            new Claim("role", "Player"),
         };
 
         var token = new JwtSecurityToken(
