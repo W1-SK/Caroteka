@@ -117,7 +117,7 @@ Settings come from `appsettings.json`, `appsettings.{Environment}.json`, user se
 | `ForwardedHeaders:KnownProxies` / `KnownNetworks` | none | IP addresses / CIDR networks of the reverse proxy. Required outside Development unless `ForwardedHeaders:DirectExposure=true`. |
 | `Compendium:SrdOnly` | `true` (Development: `false`) | Serve only SRD 5.1 records. Keep on for any public deployment. |
 | `Compendium:DefaultLanguage` | `cs` | `cs` or `en`; used when a request has no `language`. |
-| `Auth:AccessTokenMinutes` | `60` | JWT lifetime. |
+| `Auth:AccessTokenMinutes` | `15` | JWT lifetime. Tokens are also invalidated early by a password/email change or a role revocation. |
 | `Auth:RefreshTokenDays` / `Auth:FamilyMaxDays` | `7` / `30` | Per-token lifetime / absolute session cap. |
 | `Auth:LockoutMaxAttempts` / `Auth:LockoutMinutes` | `5` / `15` | Failed logins before a temporary lockout. |
 | `Auth:CleanupIntervalHours` | `6` | Pruning of expired and revoked refresh tokens. |

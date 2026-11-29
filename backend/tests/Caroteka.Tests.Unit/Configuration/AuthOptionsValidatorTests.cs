@@ -19,6 +19,10 @@ public class AuthOptionsValidatorTests
     }
 
     [Fact]
+    public void Access_tokens_are_short_lived_by_default() =>
+        new AuthOptions().AccessTokenMinutes.ShouldBe(15);
+
+    [Fact]
     public void FamilyMaxDays_below_RefreshTokenDays_fails()
     {
         var options = new AuthOptions { RefreshTokenDays = 10, FamilyMaxDays = 7 };
