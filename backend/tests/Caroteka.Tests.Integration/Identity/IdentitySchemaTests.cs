@@ -78,8 +78,8 @@ public class IdentitySchemaTests(PostgresFixture database) : DatabaseTest(databa
     {
         await using var command = new NpgsqlCommand(
             """
-            INSERT INTO users (id, email, normalized_email, user_name, normalized_user_name, password_hash, created_at)
-            VALUES (@id, @email, @email, @name, @name, 'hash', now())
+            INSERT INTO users (id, email, normalized_email, user_name, normalized_user_name, password_hash, security_stamp, created_at)
+            VALUES (@id, @email, @email, @name, @name, 'hash', gen_random_uuid(), now())
             """,
             connection);
         command.Parameters.AddWithValue("id", id);

@@ -512,8 +512,8 @@ public class CompendiumSchemaTests(PostgresFixture database) : DatabaseTest(data
     {
         await using var command = new NpgsqlCommand(
             """
-            INSERT INTO users (id, email, normalized_email, user_name, normalized_user_name, password_hash, created_at)
-            VALUES (@id, @email, @normEmail, @name, @normName, 'hash', now())
+            INSERT INTO users (id, email, normalized_email, user_name, normalized_user_name, password_hash, security_stamp, created_at)
+            VALUES (@id, @email, @normEmail, @name, @normName, 'hash', gen_random_uuid(), now())
             """,
             connection);
 

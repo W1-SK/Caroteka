@@ -35,8 +35,8 @@ public class DescriptionRefresherTests(PostgresFixture database) : DatabaseTest(
         await ExecuteAsync($"""
             UPDATE spells SET description_md = 'Stale' WHERE key = 'fireball|phb' AND language = 'en';
             UPDATE monsters SET description_md = NULL WHERE key = 'goblin|mm' AND language = 'en';
-            INSERT INTO users (id, email, normalized_email, user_name, normalized_user_name, password_hash, created_at)
-            VALUES ('{owner:D}', 'hb-{owner:N}@caroteka.test', 'hb-{owner:N}@caroteka.test', 'hb_{owner.ToString("N")[..12]}', 'hb_{owner.ToString("N")[..12]}', 'hash', now());
+            INSERT INTO users (id, email, normalized_email, user_name, normalized_user_name, password_hash, security_stamp, created_at)
+            VALUES ('{owner:D}', 'hb-{owner:N}@caroteka.test', 'hb-{owner:N}@caroteka.test', 'hb_{owner.ToString("N")[..12]}', 'hb_{owner.ToString("N")[..12]}', 'hash', gen_random_uuid(), now());
             INSERT INTO spells (id, key, language, name, source, is_srd, content_origin, owner_user_id, data_json, description_md,
                 level, school, school_token, casting_time, range, components, duration, is_ritual, requires_concentration,
                 classes, damage_types, saving_throws, updated_at)
