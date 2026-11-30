@@ -153,7 +153,7 @@ public sealed partial class User
     // so it must not sign the user out of other sessions.
     public void UpgradePasswordHash(string rehashedPassword) => SetPasswordHash(rehashedPassword);
 
-    public void RotateSecurityStamp() => SecurityStamp = Guid.NewGuid();
+    private void RotateSecurityStamp() => SecurityStamp = Guid.NewGuid();
 
     public void ChangeEmail(string newEmail)
     {

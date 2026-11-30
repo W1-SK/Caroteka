@@ -125,18 +125,6 @@ public class UserTests
     }
 
     [Fact]
-    public void RotateSecurityStamp_replaces_the_stamp()
-    {
-        var user = User.Create("frodo@shire.test", "Frodo", "hash", Now);
-        var original = user.SecurityStamp;
-
-        user.RotateSecurityStamp();
-
-        user.SecurityStamp.ShouldNotBe(original);
-        user.SecurityStamp.ShouldNotBe(Guid.Empty);
-    }
-
-    [Fact]
     public void ChangePassword_rotates_security_stamp()
     {
         var user = User.Create("frodo@shire.test", "Frodo", "hash", Now);
