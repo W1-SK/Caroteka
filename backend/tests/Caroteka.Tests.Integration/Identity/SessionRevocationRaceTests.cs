@@ -1,0 +1,138 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Caroteka.Api.Features.Identity;
+using Caroteka.Tests.Integration.Database;
+using Caroteka.Tests.Integration.Infrastructure;
+using Npgsql;
+
+namespace Caroteka.Tests.Integration.Identity;
+
+// A credential change updates the users row and then revokes refresh tokens in the same transaction. These tests
+// hold such a transaction open at that point and check that a login or refresh racing with it cannot leave a live
+// refresh token behind.
+public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest(database)
+{
+    private const string Password = "CorrectHorseBattery99!";
+
+    private readonly CancellationToken _cancellationToken = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Login_racing_a_password_change_fails_and_leaves_no_live_refresh_token()
+    {
+        using var factory = Database.CreateFactory();
+        using var client = CreateHttpsClient(factory);
+        var (_, userId) = await RegisterAsync(client, "frodo@shire.test", "Frodo");
+
+        await using var change = await BeginCredentialChangeAsync(userId);
+
+        var login = client.PostAsJsonAsync("/api/v1/auth/login", new { email = "frodo@shire.test", password = Password }, _cancellationToken);
+        await WaitForBlockedBackendAsync();
+        await CompleteCredentialChangeAsync(change, userId);
+
+        using var response = await login;
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await LiveRefreshTokensAsync(userId)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Refresh_racing_a_password_change_fails_and_leaves_no_live_refresh_token()
+    {
+        using var factory = Database.CreateFactory();
+        using var client = CreateHttpsClient(factory);
+        var (refreshToken, userId) = await RegisterAsync(client, "sam@shire.test", "Samwise");
+
+        await using var change = await BeginCredentialChangeAsync(userId);
+
+        var refresh = client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken }, _cancellationToken);
+        await WaitForBlockedBackendAsync();
+        await CompleteCredentialChangeAsync(change, userId);
+
+        using var response = await refresh;
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await LiveRefreshTokensAsync(userId)).ShouldBe(0);
+    }
+
+    // Mirrors ChangePassword: the users row is written first, the refresh token revoke follows before commit.
+    private async Task<NpgsqlTransaction> BeginCredentialChangeAsync(Guid userId)
+    {
+        var connection = new NpgsqlConnection(Database.ConnectionString);
+        await connection.OpenAsync(_cancellationToken);
+        var transaction = await connection.BeginTransactionAsync(_cancellationToken);
+        await using var update = new NpgsqlCommand(
+            "UPDATE users SET password_hash = @hash, security_stamp = gen_random_uuid() WHERE id = @id",
+            connection,
+            transaction);
+        update.Parameters.AddWithValue("hash", PasswordHasher.FormatHashForTesting("AnotherPassword99!", memoryKiB: 1024, iterations: 1, parallelism: 1));
+        update.Parameters.AddWithValue("id", userId);
+        (await update.ExecuteNonQueryAsync(_cancellationToken)).ShouldBe(1);
+        return transaction;
+    }
+
+    private async Task CompleteCredentialChangeAsync(NpgsqlTransaction transaction, Guid userId)
+    {
+        await using (var revoke = new NpgsqlCommand(
+            "UPDATE refresh_tokens SET revoked_at = now(), revoked_reason = 'PasswordChanged' WHERE user_id = @id AND revoked_at IS NULL",
+            transaction.Connection,
+            transaction))
+        {
+            revoke.Parameters.AddWithValue("id", userId);
+            await revoke.ExecuteNonQueryAsync(_cancellationToken);
+        }
+
+        var connection = transaction.Connection!;
+        await transaction.CommitAsync(_cancellationToken);
+        await connection.DisposeAsync();
+    }
+
+    private async Task<long> LiveRefreshTokensAsync(Guid userId)
+    {
+        await using var connection = new NpgsqlConnection(Database.ConnectionString);
+        await connection.OpenAsync(_cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT count(*) FROM refresh_tokens WHERE user_id = @id AND revoked_at IS NULL", connection);
+        command.Parameters.AddWithValue("id", userId);
+        return (long)(await command.ExecuteScalarAsync(_cancellationToken))!;
+    }
+
+    private async Task WaitForBlockedBackendAsync()
+    {
+        await using var connection = new NpgsqlConnection(Database.ConnectionString);
+        await connection.OpenAsync(_cancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+            connection);
+
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while ((long)(await command.ExecuteScalarAsync(_cancellationToken))! == 0)
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new TimeoutException("The request never blocked on the pending credential change.");
+            }
+
+            await Task.Delay(25, _cancellationToken);
+        }
+    }
+
+    private async Task<(string RefreshToken, Guid UserId)> RegisterAsync(HttpClient client, string email, string userName)
+    {
+        using var response = await client.PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            email,
+            userName,
+            password = Password,
+            passwordConfirmation = Password,
+        }, _cancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(_cancellationToken));
+
+        var prefix = RefreshCookieOptions.CookieName + "=";
+        var header = response.Headers.GetValues("Set-Cookie").Single(h => h.StartsWith(prefix, StringComparison.Ordinal));
+        var end = header.IndexOf(';', StringComparison.Ordinal);
+        return (header[prefix.Length..(end < 0 ? header.Length : end)], doc.RootElement.GetProperty("userId").GetGuid());
+    }
+
+    private static HttpClient CreateHttpsClient(CarotekaApiFactory factory) =>
+        factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+}

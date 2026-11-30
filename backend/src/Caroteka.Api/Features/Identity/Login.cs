@@ -68,9 +68,30 @@ public sealed partial class Login(
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
-        if (passwordHasher.NeedsRehash(user.PasswordHash))
+        var upgradedHash = passwordHasher.NeedsRehash(user.PasswordHash)
+            ? await passwordHasher.HashAsync(request.Password, cancellationToken)
+            : null;
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // A password change, email change or role revocation updates this row before it revokes refresh tokens.
+        // Holding the row lock until our token is inserted means that revocation either already committed (and the
+        // stamp differs) or runs after us and sees the new token. FOR NO KEY UPDATE rather than FOR SHARE because
+        // this transaction may update the row itself; two logins upgrading shared locks would deadlock.
+        var lockedStamp = await db.Database
+            .SqlQuery<Guid>($"SELECT security_stamp AS \"Value\" FROM users WHERE id = {user.Id} FOR NO KEY UPDATE")
+            .ToListAsync(cancellationToken);
+
+        if (lockedStamp.Count == 0 || lockedStamp[0] != user.SecurityStamp)
         {
-            user.UpgradePasswordHash(await passwordHasher.HashAsync(request.Password, cancellationToken));
+            LogFailedLogin(logger, user.Id, "CredentialsChanged", clientIp);
+            throw new UnauthorizedException(InvalidCredentialsMessage);
+        }
+
+        // An unchanged stamp means an unchanged password, so the rehash cannot overwrite a concurrent change.
+        if (upgradedHash is not null)
+        {
+            user.UpgradePasswordHash(upgradedHash);
         }
 
         user.ResetLockout();
@@ -88,6 +109,7 @@ public sealed partial class Login(
 
         db.RefreshTokens.Add(refreshToken);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         var roles = user.Roles.Select(assignment => assignment.Role.ToString()).Order(StringComparer.Ordinal).ToList();
         var (accessToken, accessExpiresAt) = jwtTokenService.CreateAccessToken(user, roles);

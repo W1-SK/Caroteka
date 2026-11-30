@@ -47,7 +47,25 @@ public sealed partial class Refresh(
         var now = timeProvider.GetUtcNow();
         var clientIp = remoteIp ?? "unknown";
 
+        var ownerId = await db.RefreshTokens
+            .AsNoTracking()
+            .Where(token => token.TokenHash == tokenHash)
+            .Select(token => (Guid?)token.UserId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (ownerId is null)
+        {
+            throw new UnauthorizedException(InvalidTokenMessage);
+        }
+
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Password/email changes and role revocations update the users row before revoking refresh tokens. Taking a
+        // share lock on it first means either their revocation is committed before the token row is read below, or
+        // they wait for this rotation to commit and then revoke the token it inserts.
+        await db.Database
+            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {ownerId.Value} FOR SHARE")
+            .ToListAsync(cancellationToken);
 
         var existing = await db.RefreshTokens
             .Include(token => token.User)
