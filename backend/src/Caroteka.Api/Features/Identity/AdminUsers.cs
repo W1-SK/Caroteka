@@ -186,6 +186,8 @@ public sealed partial class AdminUsers(ApplicationDbContext db, TimeProvider tim
                 throw CallerNotAdmin();
             }
 
+            // Defense in depth: the caller is an Admin and cannot target themselves, so with the rows locked this only
+            // fires if the role data was changed outside this code path.
             if (adminIds.Contains(targetUserId) && adminIds.Count <= 1)
             {
                 throw new DomainException("Cannot remove the last Admin.");
