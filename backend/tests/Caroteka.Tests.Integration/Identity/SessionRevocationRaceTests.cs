@@ -8,9 +8,9 @@ using Npgsql;
 
 namespace Caroteka.Tests.Integration.Identity;
 
-// A credential change updates the users row and then revokes refresh tokens in the same transaction. These tests
-// hold such a transaction open at that point and check that a login or refresh racing with it cannot leave a live
-// refresh token behind.
+// A credential change updates the users row and then revokes refresh tokens in the same transaction, while login and
+// refresh lock that row before inserting a token. These tests hold one side open at the row lock and check that the
+// race cannot leave a live refresh token behind, whichever side locks first.
 public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest(database)
 {
     private const string Password = "CorrectHorseBattery99!";
@@ -22,7 +22,7 @@ public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest
     {
         using var factory = Database.CreateFactory();
         using var client = CreateHttpsClient(factory);
-        var (_, userId) = await RegisterAsync(client, "frodo@shire.test", "Frodo");
+        var (_, _, userId) = await RegisterAsync(client, "frodo@shire.test", "Frodo");
 
         await using var change = await BeginCredentialChangeAsync(userId);
 
@@ -40,7 +40,7 @@ public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest
     {
         using var factory = Database.CreateFactory();
         using var client = CreateHttpsClient(factory);
-        var (refreshToken, userId) = await RegisterAsync(client, "sam@shire.test", "Samwise");
+        var (refreshToken, _, userId) = await RegisterAsync(client, "sam@shire.test", "Samwise");
 
         await using var change = await BeginCredentialChangeAsync(userId);
 
@@ -50,6 +50,49 @@ public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest
 
         using var response = await refresh;
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await LiveRefreshTokensAsync(userId)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Password_change_waiting_on_a_session_row_lock_revokes_the_token_that_session_inserts()
+    {
+        using var factory = Database.CreateFactory();
+        using var client = CreateHttpsClient(factory);
+        var (_, accessToken, userId) = await RegisterAsync(client, "merry@shire.test", "Meriadoc");
+
+        await using var connection = new NpgsqlConnection(Database.ConnectionString);
+        await connection.OpenAsync(_cancellationToken);
+        await using var session = await connection.BeginTransactionAsync(_cancellationToken);
+        await using (var lockRow = new NpgsqlCommand("SELECT id FROM users WHERE id = @id FOR SHARE", connection, session))
+        {
+            lockRow.Parameters.AddWithValue("id", userId);
+            (await lockRow.ExecuteScalarAsync(_cancellationToken)).ShouldBe(userId);
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/users/me/password")
+        {
+            Content = JsonContent.Create(new { currentPassword = Password, newPassword = "AnotherPassword99!" }),
+        };
+        request.Headers.Authorization = new("Bearer", accessToken);
+        var change = client.SendAsync(request, _cancellationToken);
+        await WaitForBlockedBackendAsync();
+
+        await using (var insert = new NpgsqlCommand(
+            """
+            INSERT INTO refresh_tokens (id, user_id, token_hash, family_id, created_at, expires_at, family_expires_at)
+            VALUES (gen_random_uuid(), @id, md5(random()::text) || md5(random()::text), gen_random_uuid(), now(), now() + interval '1 day', now() + interval '1 day')
+            """,
+            connection,
+            session))
+        {
+            insert.Parameters.AddWithValue("id", userId);
+            await insert.ExecuteNonQueryAsync(_cancellationToken);
+        }
+
+        await session.CommitAsync(_cancellationToken);
+
+        using var response = await change;
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await LiveRefreshTokensAsync(userId)).ShouldBe(0);
     }
 
@@ -114,7 +157,7 @@ public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest
         }
     }
 
-    private async Task<(string RefreshToken, Guid UserId)> RegisterAsync(HttpClient client, string email, string userName)
+    private async Task<(string RefreshToken, string AccessToken, Guid UserId)> RegisterAsync(HttpClient client, string email, string userName)
     {
         using var response = await client.PostAsJsonAsync("/api/v1/auth/register", new
         {
@@ -130,7 +173,10 @@ public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest
         var prefix = RefreshCookieOptions.CookieName + "=";
         var header = response.Headers.GetValues("Set-Cookie").Single(h => h.StartsWith(prefix, StringComparison.Ordinal));
         var end = header.IndexOf(';', StringComparison.Ordinal);
-        return (header[prefix.Length..(end < 0 ? header.Length : end)], doc.RootElement.GetProperty("userId").GetGuid());
+        return (
+            header[prefix.Length..(end < 0 ? header.Length : end)],
+            doc.RootElement.GetProperty("accessToken").GetString()!,
+            doc.RootElement.GetProperty("userId").GetGuid());
     }
 
     private static HttpClient CreateHttpsClient(CarotekaApiFactory factory) =>
