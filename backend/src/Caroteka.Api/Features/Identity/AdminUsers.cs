@@ -205,6 +205,7 @@ public sealed partial class AdminUsers(ApplicationDbContext db, TimeProvider tim
 
         if (hadRole)
         {
+            // Users row (stamp) before the token revoke: Login/Refresh lock that row, so a racing session is rejected or revoked.
             await db.SaveChangesAsync(cancellationToken);
 
             if (role is AppRole.Admin or AppRole.DungeonMaster)

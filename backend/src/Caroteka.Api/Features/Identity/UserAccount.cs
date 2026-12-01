@@ -121,6 +121,7 @@ public sealed class ChangePassword(ApplicationDbContext db, PasswordHasher passw
         var now = timeProvider.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        // Users row (stamp) before the token revoke: Login/Refresh lock that row, so a racing session is rejected or revoked.
         user.ChangePassword(await passwordHasher.HashAsync(request.NewPassword, cancellationToken));
         await db.SaveChangesAsync(cancellationToken);
 
@@ -164,6 +165,7 @@ public sealed class ChangeEmail(ApplicationDbContext db, PasswordHasher password
         var now = timeProvider.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        // Users row (stamp) before the token revoke: Login/Refresh lock that row, so a racing session is rejected or revoked.
         try
         {
             await db.SaveChangesAsync(cancellationToken);
