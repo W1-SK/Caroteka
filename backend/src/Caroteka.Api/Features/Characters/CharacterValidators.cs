@@ -87,12 +87,12 @@ public sealed class CharacterSheetDataDtoValidator : AbstractValidator<Character
         RuleFor(s => s.Skills).NotNull();
         RuleFor(s => s.Skills).Must(x => x.Count <= 50).When(s => s.Skills is not null)
             .WithMessage("Skills list may contain at most 50 entries.");
-        RuleForEach(s => s.Skills).ChildRules(sk => sk.RuleFor(i => i.Name).NotEmpty().MaximumLength(64));
+        RuleForEach(s => s.Skills).NotNull().ChildRules(sk => sk.RuleFor(i => i.Name).NotEmpty().MaximumLength(64));
 
         RuleFor(s => s.SavingThrows).NotNull();
         RuleFor(s => s.SavingThrows).Must(x => x.Count <= 10).When(s => s.SavingThrows is not null)
             .WithMessage("SavingThrows list may contain at most 10 entries.");
-        RuleForEach(s => s.SavingThrows).ChildRules(st => st.RuleFor(i => i.Ability).NotEmpty().MaximumLength(32));
+        RuleForEach(s => s.SavingThrows).NotNull().ChildRules(st => st.RuleFor(i => i.Ability).NotEmpty().MaximumLength(32));
 
         RuleFor(s => s.Languages).NotNull();
         RuleFor(s => s.Languages).Must(x => x.Count <= 50).When(s => s.Languages is not null)
@@ -102,7 +102,7 @@ public sealed class CharacterSheetDataDtoValidator : AbstractValidator<Character
         RuleFor(s => s.Features).NotNull();
         RuleFor(s => s.Features).Must(x => x.Count <= 200).When(s => s.Features is not null)
             .WithMessage("Features list may contain at most 200 entries.");
-        RuleForEach(s => s.Features).ChildRules(f =>
+        RuleForEach(s => s.Features).NotNull().ChildRules(f =>
         {
             f.RuleFor(i => i.Name).NotEmpty().MaximumLength(128);
             f.RuleFor(i => i.Description).MaximumLength(4000);
@@ -112,7 +112,7 @@ public sealed class CharacterSheetDataDtoValidator : AbstractValidator<Character
         RuleFor(s => s.ActiveConditions).NotNull();
         RuleFor(s => s.ActiveConditions).Must(x => x.Count <= 50).When(s => s.ActiveConditions is not null)
             .WithMessage("ActiveConditions list may contain at most 50 entries.");
-        RuleForEach(s => s.ActiveConditions).ChildRules(c =>
+        RuleForEach(s => s.ActiveConditions).NotNull().ChildRules(c =>
         {
             c.RuleFor(i => i.Name).NotEmpty().MaximumLength(64);
             c.RuleFor(i => i.Note).MaximumLength(256).When(i => i.Note is not null);
@@ -219,7 +219,7 @@ public sealed class InventoryDataDtoValidator : AbstractValidator<InventoryDataD
         RuleFor(i => i.SilverPieces).GreaterThanOrEqualTo(0);
         RuleFor(i => i.CopperPieces).GreaterThanOrEqualTo(0);
 
-        RuleForEach(i => i.Items).ChildRules(item =>
+        RuleForEach(i => i.Items).NotNull().ChildRules(item =>
         {
             item.RuleFor(x => x.Name).NotEmpty().MaximumLength(128);
             item.RuleFor(x => x.Quantity).InclusiveBetween(0, 100000);
@@ -246,7 +246,7 @@ public sealed class SpellbookDataDtoValidator : AbstractValidator<SpellbookDataD
         RuleFor(s => s.SpellcastingAbility).NotNull().MaximumLength(32);
         RuleFor(s => s.ConcentratingOnSpell).MaximumLength(128).When(s => s.ConcentratingOnSpell is not null);
 
-        RuleForEach(s => s.Spells).ChildRules(spell =>
+        RuleForEach(s => s.Spells).NotNull().ChildRules(spell =>
         {
             spell.RuleFor(x => x.Name).NotEmpty().MaximumLength(128);
             spell.RuleFor(x => x.Level).InclusiveBetween(0, 9);
@@ -257,7 +257,7 @@ public sealed class SpellbookDataDtoValidator : AbstractValidator<SpellbookDataD
                 .WithMessage("CompendiumSpellId must be a valid non-empty GUID.");
         });
 
-        RuleForEach(s => s.SpellSlots).ChildRules(slot =>
+        RuleForEach(s => s.SpellSlots).NotNull().ChildRules(slot =>
         {
             slot.RuleFor(x => x.Level).InclusiveBetween(1, 9);
             slot.RuleFor(x => x.Total).InclusiveBetween(0, 20);
