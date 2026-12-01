@@ -25,6 +25,7 @@ public sealed class AdminController(AdminUsers adminUsers, ICurrentUser currentU
 
     [HttpPut("{id:guid}/roles/{role}", Name = "grantUserRole")]
     [EndpointSummary("Grant a role to a user")]
+    [EndpointDescription("The caller's Admin role is re-checked in the database. Granting a role the user already has returns 200.")]
     [ProducesResponseType<AdminUserDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
@@ -38,6 +39,7 @@ public sealed class AdminController(AdminUsers adminUsers, ICurrentUser currentU
 
     [HttpDelete("{id:guid}/roles/{role}", Name = "revokeUserRole")]
     [EndpointSummary("Revoke a role from a user")]
+    [EndpointDescription("The caller's Admin role is re-checked in the database. Revoking Admin or DungeonMaster invalidates the user's access and refresh tokens immediately.")]
     [ProducesResponseType<AdminUserDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]

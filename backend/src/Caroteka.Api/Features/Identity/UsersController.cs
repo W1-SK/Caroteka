@@ -42,7 +42,7 @@ public sealed class UsersController(
 
     [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPut("me/password", Name = "changePassword")]
-    [EndpointSummary("Change the authenticated user's password and revoke active refresh tokens")]
+    [EndpointSummary("Change the authenticated user's password and invalidate all access and refresh tokens")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
@@ -56,7 +56,7 @@ public sealed class UsersController(
 
     [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPut("me/email", Name = "changeEmail")]
-    [EndpointSummary("Change the authenticated user's email address")]
+    [EndpointSummary("Change the authenticated user's email address and invalidate all access and refresh tokens")]
     [ProducesResponseType<UserProfileDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]

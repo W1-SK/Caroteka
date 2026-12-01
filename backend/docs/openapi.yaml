@@ -354,6 +354,7 @@ paths:
       tags:
         - Admin
       summary: Grant a role to a user
+      description: The caller's Admin role is re-checked in the database. Granting a role the user already has returns 200.
       operationId: grantUserRole
       parameters:
         - name: id
@@ -416,6 +417,7 @@ paths:
       tags:
         - Admin
       summary: Revoke a role from a user
+      description: The caller's Admin role is re-checked in the database. Revoking Admin or DungeonMaster invalidates the user's access and refresh tokens immediately.
       operationId: revokeUserRole
       parameters:
         - name: id
@@ -855,7 +857,7 @@ paths:
     put:
       tags:
         - Users
-      summary: Change the authenticated user's password and revoke active refresh tokens
+      summary: Change the authenticated user's password and invalidate all access and refresh tokens
       operationId: changePassword
       requestBody:
         content:
@@ -908,7 +910,7 @@ paths:
     put:
       tags:
         - Users
-      summary: Change the authenticated user's email address
+      summary: Change the authenticated user's email address and invalidate all access and refresh tokens
       operationId: changeEmail
       requestBody:
         content:
