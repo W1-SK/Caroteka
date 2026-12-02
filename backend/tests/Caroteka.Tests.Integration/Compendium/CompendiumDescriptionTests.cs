@@ -57,25 +57,26 @@ public class CompendiumDescriptionTests(PostgresFixture database) : CompendiumAp
     }
 
     [Fact]
-    public async Task Only_the_detail_projection_reads_the_description_column()
+    public async Task Only_the_detail_projection_reads_the_description_and_data_json_columns()
     {
         await using var factory = Database.CreateFactory();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-        string[] list =
+        (string List, string Detail)[] queries =
         [
             Sql(db, SpellDto.Projection), Sql(db, MonsterDto.Projection), Sql(db, ItemDto.Projection), Sql(db, ClassDto.Projection),
             Sql(db, RaceDto.Projection), Sql(db, BackgroundDto.Projection), Sql(db, FeatDto.Projection),
             Sql(db, ConditionDto.Projection), Sql(db, BookDto.Projection), Sql(db, AdventureDto.Projection),
         ];
 
-        list.ShouldAllBe(sql => !sql.Contains("description_md"));
-        Sql(db, CompendiumReader.WithDetailFields(SpellDto.Projection)).ShouldContain("description_md");
-        Sql(db, CompendiumReader.WithDetailFields(AdventureDto.Projection)).ShouldContain("description_md");
+        queries.ShouldAllBe(sql => !sql.List.Contains("description_md") && !sql.List.Contains("data_json"));
+        queries.ShouldAllBe(sql => sql.Detail.Contains("description_md") && sql.Detail.Contains("data_json"));
     }
 
-    private static string Sql<TEntry, TDto>(ApplicationDbContext db, Expression<Func<TEntry, TDto>> projection)
-        where TEntry : CompendiumEntry =>
-        db.Set<TEntry>().Select(projection).ToQueryString();
+    private static (string List, string Detail) Sql<TEntry, TDto>(ApplicationDbContext db, Expression<Func<TEntry, TDto>> projection)
+        where TEntry : CompendiumEntry
+        where TDto : CompendiumEntryDto =>
+        (db.Set<TEntry>().Select(projection).ToQueryString(),
+            db.Set<TEntry>().Select(CompendiumReader.WithDetailFields(projection)).ToQueryString());
 }
