@@ -22,7 +22,6 @@ public sealed record FeatDto : CompendiumEntryDto
         OriginalName = feat.OriginalName,
         Source = feat.Source,
         Page = feat.Page,
-        DataJson = feat.DataJson,
         Category = feat.Category,
         Prerequisite = feat.Prerequisite,
     };

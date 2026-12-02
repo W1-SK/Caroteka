@@ -26,7 +26,6 @@ public sealed record BookDto : CompendiumEntryDto
         OriginalName = book.OriginalName,
         Source = book.Source,
         Page = book.Page,
-        DataJson = book.DataJson,
         Code = book.Code,
         BookGroup = book.BookGroup,
         Published = book.Published,

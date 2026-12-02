@@ -34,7 +34,6 @@ public sealed record ItemDto : CompendiumEntryDto
         OriginalName = item.OriginalName,
         Source = item.Source,
         Page = item.Page,
-        DataJson = item.DataJson,
         ItemType = item.ItemType,
         Rarity = item.Rarity,
         RequiresAttunement = item.RequiresAttunement,

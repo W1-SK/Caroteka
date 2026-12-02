@@ -71,8 +71,8 @@ public class CompendiumDescriptionTests(PostgresFixture database) : CompendiumAp
         ];
 
         list.ShouldAllBe(sql => !sql.Contains("description_md"));
-        Sql(db, CompendiumReader.WithDescription(SpellDto.Projection)).ShouldContain("description_md");
-        Sql(db, CompendiumReader.WithDescription(AdventureDto.Projection)).ShouldContain("description_md");
+        Sql(db, CompendiumReader.WithDetailFields(SpellDto.Projection)).ShouldContain("description_md");
+        Sql(db, CompendiumReader.WithDetailFields(AdventureDto.Projection)).ShouldContain("description_md");
     }
 
     private static string Sql<TEntry, TDto>(ApplicationDbContext db, Expression<Func<TEntry, TDto>> projection)

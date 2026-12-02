@@ -94,21 +94,28 @@ public sealed class CompendiumReader(ApplicationDbContext db, IOptions<Compendiu
         where TDto : CompendiumEntryDto =>
         await db.Set<TEntry>().AsNoTracking()
             .Where(entry => entry.Id == id && entry.OwnerUserId == null)
-            .Select(WithDescription(projection))
+            .Select(WithDetailFields(projection))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw NotFoundException.For(resource);
 
-    // The list projections leave Description unset, so description_md is read for a single record only.
-    internal static Expression<Func<TEntry, TDto>> WithDescription<TEntry, TDto>(Expression<Func<TEntry, TDto>> projection)
+    // The list projections leave Description and DataJson unset, so description_md and data_json
+    // (up to hundreds of KB per class) are read for a single record only.
+    internal static Expression<Func<TEntry, TDto>> WithDetailFields<TEntry, TDto>(Expression<Func<TEntry, TDto>> projection)
         where TEntry : CompendiumEntry
         where TDto : CompendiumEntryDto
     {
         var body = (MemberInitExpression)projection.Body;
         var entry = projection.Parameters[0];
-        var description = Expression.Bind(
-            typeof(TDto).GetProperty(nameof(CompendiumEntryDto.Description))!,
-            Expression.Property(entry, nameof(CompendiumEntry.DescriptionMd)));
-        return Expression.Lambda<Func<TEntry, TDto>>(body.Update(body.NewExpression, [.. body.Bindings, description]), entry);
+        MemberBinding[] detail =
+        [
+            Expression.Bind(
+                typeof(TDto).GetProperty(nameof(CompendiumEntryDto.Description))!,
+                Expression.Property(entry, nameof(CompendiumEntry.DescriptionMd))),
+            Expression.Bind(
+                typeof(TDto).GetProperty(nameof(CompendiumEntryDto.DataJson))!,
+                Expression.Property(entry, nameof(CompendiumEntry.DataJson))),
+        ];
+        return Expression.Lambda<Func<TEntry, TDto>>(body.Update(body.NewExpression, [.. body.Bindings, .. detail]), entry);
     }
 
     public static string EscapeLike(string text) =>

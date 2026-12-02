@@ -19,7 +19,6 @@ public sealed record ConditionDto : CompendiumEntryDto
         OriginalName = condition.OriginalName,
         Source = condition.Source,
         Page = condition.Page,
-        DataJson = condition.DataJson,
         ConditionType = condition.ConditionType,
     };
 }

@@ -40,7 +40,6 @@ public sealed record SpellDto : CompendiumEntryDto
         OriginalName = spell.OriginalName,
         Source = spell.Source,
         Page = spell.Page,
-        DataJson = spell.DataJson,
         Level = spell.Level,
         School = spell.School,
         CastingTime = spell.CastingTime,

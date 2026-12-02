@@ -30,7 +30,6 @@ public sealed record AdventureDto : CompendiumEntryDto
         OriginalName = adventure.OriginalName,
         Source = adventure.Source,
         Page = adventure.Page,
-        DataJson = adventure.DataJson,
         Code = adventure.Code,
         Storyline = adventure.Storyline,
         MinLevel = adventure.MinLevel,

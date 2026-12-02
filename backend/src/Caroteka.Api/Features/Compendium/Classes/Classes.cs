@@ -28,7 +28,6 @@ public sealed record ClassDto : CompendiumEntryDto
         OriginalName = characterClass.OriginalName,
         Source = characterClass.Source,
         Page = characterClass.Page,
-        DataJson = characterClass.DataJson,
         HitDie = characterClass.HitDie,
         PrimaryAbility = characterClass.PrimaryAbility,
         SavingThrows = characterClass.SavingThrowsDisplay,

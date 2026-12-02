@@ -23,7 +23,6 @@ public sealed record RaceDto : CompendiumEntryDto
         OriginalName = race.OriginalName,
         Source = race.Source,
         Page = race.Page,
-        DataJson = race.DataJson,
         Size = race.Size,
         Speed = race.Speed,
         AbilityBonuses = race.AbilityBonuses,

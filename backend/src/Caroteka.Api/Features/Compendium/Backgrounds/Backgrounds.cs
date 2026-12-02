@@ -22,7 +22,6 @@ public sealed record BackgroundDto : CompendiumEntryDto
         OriginalName = background.OriginalName,
         Source = background.Source,
         Page = background.Page,
-        DataJson = background.DataJson,
         SkillProficiencies = background.SkillProficiencies,
         ToolProficiencies = background.ToolProficiencies,
         Languages = background.Languages,

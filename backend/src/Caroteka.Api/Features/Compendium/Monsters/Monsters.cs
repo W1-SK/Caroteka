@@ -53,7 +53,6 @@ public sealed record MonsterDto : CompendiumEntryDto
         OriginalName = monster.OriginalName,
         Source = monster.Source,
         Page = monster.Page,
-        DataJson = monster.DataJson,
         Size = monster.Size,
         Type = monster.Type,
         Alignment = monster.Alignment,
