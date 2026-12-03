@@ -53,12 +53,35 @@ public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest
         (await LiveRefreshTokensAsync(userId)).ShouldBe(0);
     }
 
-    [Fact]
-    public async Task Password_change_waiting_on_a_session_row_lock_revokes_the_token_that_session_inserts()
+    [Theory]
+    [InlineData("password")]
+    [InlineData("email")]
+    [InlineData("revoke-role")]
+    public async Task Credential_writer_waiting_on_a_session_row_lock_revokes_the_token_that_session_inserts(string writer)
     {
         using var factory = Database.CreateFactory();
         using var client = CreateHttpsClient(factory);
         var (_, accessToken, userId) = await RegisterAsync(client, "merry@shire.test", "Meriadoc");
+
+        using var request = writer switch
+        {
+            "password" => Authorized(
+                new HttpRequestMessage(HttpMethod.Put, "/api/v1/users/me/password")
+                {
+                    Content = JsonContent.Create(new { currentPassword = Password, newPassword = "AnotherPassword99!" }),
+                },
+                accessToken),
+            "email" => Authorized(
+                new HttpRequestMessage(HttpMethod.Put, "/api/v1/users/me/email")
+                {
+                    Content = JsonContent.Create(new { newEmail = "meriadoc@shire.test", currentPassword = Password }),
+                },
+                accessToken),
+            "revoke-role" => Authorized(
+                new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/admin/users/{userId}/roles/DungeonMaster"),
+                await GrantDungeonMasterAsync(client, userId)),
+            _ => throw new ArgumentOutOfRangeException(nameof(writer)),
+        };
 
         await using var connection = new NpgsqlConnection(Database.ConnectionString);
         await connection.OpenAsync(_cancellationToken);
@@ -69,11 +92,6 @@ public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest
             (await lockRow.ExecuteScalarAsync(_cancellationToken)).ShouldBe(userId);
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/users/me/password")
-        {
-            Content = JsonContent.Create(new { currentPassword = Password, newPassword = "AnotherPassword99!" }),
-        };
-        request.Headers.Authorization = new("Bearer", accessToken);
         var change = client.SendAsync(request, _cancellationToken);
         await WaitForBlockedBackendAsync();
 
@@ -92,8 +110,28 @@ public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest
         await session.CommitAsync(_cancellationToken);
 
         using var response = await change;
-        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        response.IsSuccessStatusCode.ShouldBeTrue();
         (await LiveRefreshTokensAsync(userId)).ShouldBe(0);
+    }
+
+    // Returns an access token of a separate Admin who granted DungeonMaster to the target user.
+    private async Task<string> GrantDungeonMasterAsync(HttpClient client, Guid targetUserId)
+    {
+        var (_, adminToken, _) = await RegisterAsync(client, "gandalf@istari.test", "Gandalf");
+        (await CliAdminBootstrap.RunAsync(
+            ["admin", "grant", "--email", "gandalf@istari.test", $"--ConnectionStrings:Default={Database.ConnectionString}"],
+            _cancellationToken)).ShouldBe(0);
+
+        using var grant = Authorized(new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/users/{targetUserId}/roles/DungeonMaster"), adminToken);
+        using var response = await client.SendAsync(grant, _cancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return adminToken;
+    }
+
+    private static HttpRequestMessage Authorized(HttpRequestMessage request, string accessToken)
+    {
+        request.Headers.Authorization = new("Bearer", accessToken);
+        return request;
     }
 
     // Mirrors ChangePassword: the users row is written first, the refresh token revoke follows before commit.
@@ -150,7 +188,7 @@ public class SessionRevocationRaceTests(PostgresFixture database) : DatabaseTest
         {
             if (DateTime.UtcNow > deadline)
             {
-                throw new TimeoutException("The request never blocked on the pending credential change.");
+                throw new TimeoutException("No backend blocked on the users row lock.");
             }
 
             await Task.Delay(25, _cancellationToken);
