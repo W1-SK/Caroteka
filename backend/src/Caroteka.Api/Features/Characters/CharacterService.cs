@@ -15,6 +15,8 @@ public sealed class CharacterService(
     CompendiumReferenceChecker compendiumReferences,
     TimeProvider timeProvider)
 {
+    private const string NotInCampaignMessage = "Characters can only be assigned to an active campaign you belong to.";
+
     public async Task<PagedResult<CharacterListItemDto>> ListAsync(
         Guid callerUserId,
         CharactersQuery query,
@@ -94,7 +96,20 @@ public sealed class CharacterService(
         return CharacterMapping.ToDetailDto(character);
     }
 
-    public async Task<CharacterDetailDto> CreateAsync(
+    // Two creates into one campaign both see the member without a character; the member row's xmin rejects the
+    // second link and the retry then reports the regular 409.
+    public Task<CharacterDetailDto> CreateAsync(
+        Guid callerUserId,
+        CreateCharacterRequest request,
+        CancellationToken cancellationToken) =>
+        WriteRaces.RetryOnceOnConflictAsync(
+            db,
+            ct => CreateOnceAsync(callerUserId, request, ct),
+            "The campaign membership was changed by another request. Try again.",
+            NotInCampaignMessage,
+            cancellationToken);
+
+    private async Task<CharacterDetailDto> CreateOnceAsync(
         Guid callerUserId,
         CreateCharacterRequest request,
         CancellationToken cancellationToken)
@@ -130,7 +145,7 @@ public sealed class CharacterService(
                         && m.UserId == callerUserId
                         && db.Campaigns.Any(c => c.Id == campaignId && c.IsActive),
                     cancellationToken)
-                ?? throw new DomainException("Characters can only be assigned to an active campaign you belong to.");
+                ?? throw new DomainException(NotInCampaignMessage);
 
             if (member.MemberRole != Domain.Campaigns.CampaignMemberRole.Player)
             {
@@ -176,7 +191,7 @@ public sealed class CharacterService(
         character.ReplaceInventory(CharacterMapping.ToInventoryDomain(request.Inventory), now);
         character.ReplaceSpellbook(CharacterMapping.ToSpellbookDomain(request.Spellbook, now), now);
 
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveCharacterAsync(cancellationToken);
         return CharacterMapping.ToDetailDto(character);
     }
 
@@ -188,7 +203,7 @@ public sealed class CharacterService(
     {
         var character = await GetOwnedCharacterAsync(id, callerUserId, cancellationToken);
         character.LevelUp(request.AdditionalHitPoints, timeProvider.GetUtcNow());
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveCharacterAsync(cancellationToken);
         return CharacterMapping.ToDetailDto(character);
     }
 
@@ -207,7 +222,7 @@ public sealed class CharacterService(
             request.HitDice,
             request.HitDiceUsed,
             timeProvider.GetUtcNow());
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveCharacterAsync(cancellationToken);
         return CharacterMapping.ToDetailDto(character);
     }
 
@@ -226,7 +241,7 @@ public sealed class CharacterService(
             request.Wisdom,
             request.Charisma,
             timeProvider.GetUtcNow());
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveCharacterAsync(cancellationToken);
         return CharacterMapping.ToDetailDto(character);
     }
 
@@ -240,7 +255,7 @@ public sealed class CharacterService(
         await ValidateCompendiumItemReferencesAsync(request, callerUserId, cancellationToken);
 
         character.ReplaceInventory(CharacterMapping.ToInventoryDomain(request), timeProvider.GetUtcNow());
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveCharacterAsync(cancellationToken);
         return CharacterMapping.ToDetailDto(character);
     }
 
@@ -255,7 +270,7 @@ public sealed class CharacterService(
 
         var now = timeProvider.GetUtcNow();
         character.ReplaceSpellbook(CharacterMapping.ToSpellbookDomain(request, now), now);
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveCharacterAsync(cancellationToken);
         return CharacterMapping.ToDetailDto(character);
     }
 
@@ -281,7 +296,7 @@ public sealed class CharacterService(
             request.DeathSaves?.Failures,
             timeProvider.GetUtcNow());
 
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveCharacterAsync(cancellationToken);
         return CharacterMapping.ToDetailDto(character);
     }
 
@@ -289,8 +304,16 @@ public sealed class CharacterService(
     {
         var character = await GetOwnedCharacterAsync(id, callerUserId, cancellationToken);
         db.Characters.Remove(character);
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveCharacterAsync(cancellationToken);
     }
+
+    // Concurrent writes to one character are rejected by its xmin token rather than silently overwritten.
+    private Task SaveCharacterAsync(CancellationToken cancellationToken) =>
+        WriteRaces.SaveChangesAsync(
+            db,
+            "The character was changed by another request. Reload it and try again.",
+            "The character no longer exists.",
+            cancellationToken);
 
     private async Task<Character> GetOwnedCharacterAsync(Guid id, Guid callerUserId, CancellationToken cancellationToken)
     {

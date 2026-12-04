@@ -26,6 +26,57 @@ internal static class WriteRaces
         }
     }
 
+    // For check-then-write operations whose checks already produce the right answer once they see the committed state:
+    // after a conflict the operation runs once more, so a client racing a parallel request gets what a sequential
+    // request would get (an idempotent success or the operation's own 404/409/422) rather than a generic conflict.
+    // The operation must do all its reads and its SaveChanges itself, and nothing else may be tracked by the context.
+    public static async Task<T> RetryOnceOnConflictAsync<T>(
+        DbContext db,
+        Func<CancellationToken, Task<T>> operation,
+        string conflictMessage,
+        string missingReferenceMessage,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await operation(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsConflict(exception))
+        {
+            db.ChangeTracker.Clear();
+        }
+        catch (DbUpdateException exception) when (Translate(exception, conflictMessage, missingReferenceMessage) is { } translated)
+        {
+            throw translated;
+        }
+
+        try
+        {
+            return await operation(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (Translate(exception, conflictMessage, missingReferenceMessage) is { } translated)
+        {
+            throw translated;
+        }
+    }
+
+    public static Task RetryOnceOnConflictAsync(
+        DbContext db,
+        Func<CancellationToken, Task> operation,
+        string conflictMessage,
+        string missingReferenceMessage,
+        CancellationToken cancellationToken) =>
+        RetryOnceOnConflictAsync(
+            db,
+            async token =>
+            {
+                await operation(token);
+                return true;
+            },
+            conflictMessage,
+            missingReferenceMessage,
+            cancellationToken);
+
     public static Exception? Translate(DbUpdateException exception, string conflictMessage, string missingReferenceMessage) =>
         exception switch
         {
@@ -34,4 +85,8 @@ internal static class WriteRaces
             { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } } => new DomainException(missingReferenceMessage),
             _ => null,
         };
+
+    private static bool IsConflict(DbUpdateException exception) =>
+        exception is DbUpdateConcurrencyException
+        || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 }

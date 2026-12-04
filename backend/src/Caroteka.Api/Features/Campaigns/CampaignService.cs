@@ -16,6 +16,8 @@ public sealed class CampaignService(
     IAccessPolicy accessPolicy,
     TimeProvider timeProvider)
 {
+    private const string CampaignChangedMessage = "The campaign or one of its characters was changed by another request. Try again.";
+
     public async Task<PagedResult<CampaignListItemDto>> ListAsync(
         Guid callerUserId,
         CampaignsQuery query,
@@ -168,7 +170,16 @@ public sealed class CampaignService(
         return await MapToDetailDtoAsync(campaign, includeInviteCode: true, cancellationToken);
     }
 
-    public async Task DeleteAsync(Guid id, Guid callerUserId, CancellationToken cancellationToken)
+    // Detaching characters races character edits and joins (xmin conflicts); re-reading and detaching again is safe.
+    public Task DeleteAsync(Guid id, Guid callerUserId, CancellationToken cancellationToken) =>
+        WriteRaces.RetryOnceOnConflictAsync(
+            db,
+            ct => DeleteOnceAsync(id, callerUserId, ct),
+            CampaignChangedMessage,
+            "The campaign no longer exists.",
+            cancellationToken);
+
+    private async Task DeleteOnceAsync(Guid id, Guid callerUserId, CancellationToken cancellationToken)
     {
         var campaign = await db.Campaigns
             .Include(c => c.Members)
@@ -234,7 +245,20 @@ public sealed class CampaignService(
         };
     }
 
-    public async Task<CampaignDetailDto> JoinAsync(
+    // Two joins can link one character into two campaigns, or add the same user twice; the unique indexes and the
+    // xmin tokens on characters and members reject the second write, and the retry re-runs the checks against it.
+    public Task<CampaignDetailDto> JoinAsync(
+        Guid callerUserId,
+        JoinCampaignRequest request,
+        CancellationToken cancellationToken) =>
+        WriteRaces.RetryOnceOnConflictAsync(
+            db,
+            ct => JoinOnceAsync(callerUserId, request, ct),
+            "The campaign membership was changed by another request. Try again.",
+            "The campaign or character no longer exists.",
+            cancellationToken);
+
+    private async Task<CampaignDetailDto> JoinOnceAsync(
         Guid callerUserId,
         JoinCampaignRequest request,
         CancellationToken cancellationToken)
@@ -331,7 +355,20 @@ public sealed class CampaignService(
         return new RegenerateInviteResponse(newCode);
     }
 
-    public async Task RemoveMemberAsync(
+    // Same as DeleteAsync: a parallel join or character edit only changes which rows have to be unlinked.
+    public Task RemoveMemberAsync(
+        Guid campaignId,
+        Guid targetUserId,
+        Guid callerUserId,
+        CancellationToken cancellationToken) =>
+        WriteRaces.RetryOnceOnConflictAsync(
+            db,
+            ct => RemoveMemberOnceAsync(campaignId, targetUserId, callerUserId, ct),
+            CampaignChangedMessage,
+            "The campaign member no longer exists.",
+            cancellationToken);
+
+    private async Task RemoveMemberOnceAsync(
         Guid campaignId,
         Guid targetUserId,
         Guid callerUserId,
