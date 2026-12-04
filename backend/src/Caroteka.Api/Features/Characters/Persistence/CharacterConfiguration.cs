@@ -37,6 +37,7 @@ internal sealed class CharacterConfiguration : IEntityTypeConfiguration<Characte
 
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Id).ValueGeneratedNever();
+        builder.HasXminRowVersion();
 
         builder.Property(c => c.Name).HasMaxLength(Character.NameMaxLength);
         builder.Property(c => c.ClassName).HasMaxLength(Character.ClassNameMaxLength);

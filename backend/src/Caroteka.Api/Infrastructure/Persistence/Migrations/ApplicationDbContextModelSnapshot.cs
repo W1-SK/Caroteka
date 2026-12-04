@@ -174,6 +174,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("member_role");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
@@ -182,7 +188,8 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasName("pk_campaign_members");
 
                     b.HasIndex("CharacterId")
-                        .HasDatabaseName("ix_campaign_members_character_id")
+                        .IsUnique()
+                        .HasDatabaseName("ux_campaign_members_character_id")
                         .HasFilter("character_id IS NOT NULL");
 
                     b.HasIndex("UserId")
@@ -361,6 +368,12 @@ namespace Caroteka.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("race_name");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<string>("SheetData")
                         .IsRequired()

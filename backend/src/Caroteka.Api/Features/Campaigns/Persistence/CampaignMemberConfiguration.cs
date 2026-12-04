@@ -1,3 +1,4 @@
+using Caroteka.Api.Infrastructure.Persistence;
 using Caroteka.Domain.Campaigns;
 using Caroteka.Domain.Characters;
 using Caroteka.Domain.Identity;
@@ -32,6 +33,12 @@ internal sealed class CampaignMemberConfiguration : IEntityTypeConfiguration<Cam
 
         builder.HasIndex(m => new { m.CampaignId, m.UserId }).IsUnique();
         builder.HasIndex(m => m.UserId);
-        builder.HasIndex(m => m.CharacterId).HasFilter("character_id IS NOT NULL");
+        // A character belongs to at most one campaign, so it can be the assigned character of only one member row.
+        builder.HasIndex(m => m.CharacterId)
+            .IsUnique()
+            .HasFilter("character_id IS NOT NULL")
+            .HasDatabaseName("ux_campaign_members_character_id");
+
+        builder.HasXminRowVersion();
     }
 }
