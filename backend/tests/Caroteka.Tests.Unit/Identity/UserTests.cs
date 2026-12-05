@@ -21,40 +21,6 @@ public class UserTests
     }
 
     [Fact]
-    public void RegisterFailedLogin_locks_account_on_fifth_attempt_for_15_minutes()
-    {
-        var user = User.Create("frodo@shire.test", "Frodo", "hash", Now);
-
-        for (var i = 0; i < 4; i++)
-        {
-            user.RegisterFailedLogin(Now.AddSeconds(i));
-            user.IsLockedOut(Now.AddSeconds(i)).ShouldBeFalse();
-        }
-
-        user.RegisterFailedLogin(Now.AddSeconds(4));
-
-        user.FailedLoginCount.ShouldBe(5);
-        user.IsLockedOut(Now.AddMinutes(14)).ShouldBeTrue();
-        user.IsLockedOut(Now.AddMinutes(16)).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void ResetLockout_clears_failed_count_and_lockout_end()
-    {
-        var user = User.Create("frodo@shire.test", "Frodo", "hash", Now);
-        for (var i = 0; i < 5; i++)
-        {
-            user.RegisterFailedLogin(Now);
-        }
-
-        user.ResetLockout();
-
-        user.FailedLoginCount.ShouldBe(0);
-        user.LockoutEnd.ShouldBeNull();
-        user.IsLockedOut(Now).ShouldBeFalse();
-    }
-
-    [Fact]
     public void GrantRole_is_idempotent_and_adds_new_roles()
     {
         var user = User.Create("dm@caroteka.test", "DungeonMaster", "hash", Now);

@@ -62,9 +62,8 @@ public sealed partial class Login(
 
         if (!await passwordHasher.VerifyAsync(request.Password, user.PasswordHash, cancellationToken))
         {
-            user.RegisterFailedLogin(now, settings.LockoutMaxAttempts, TimeSpan.FromMinutes(settings.LockoutMinutes));
-            await db.SaveChangesAsync(cancellationToken);
-            LogFailedLogin(logger, user.Id, user.IsLockedOut(now) ? "LockedOutTriggered" : "BadPassword", clientIp);
+            var lockedOut = await RegisterFailedLoginAsync(user.Id, now, settings, cancellationToken);
+            LogFailedLogin(logger, user.Id, lockedOut ? "LockedOutTriggered" : "BadPassword", clientIp);
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
@@ -126,6 +125,35 @@ public sealed partial class Login(
         };
 
         return new AuthResult(response, rawRefreshToken, refreshExpiresAt);
+    }
+
+    // A single UPDATE whose SET expressions read the row's current values: parallel wrong passwords queue on the row
+    // lock and each one counts, so a burst of attempts cannot share one read of the counter and slip past the limit.
+    private async Task<bool> RegisterFailedLoginAsync(Guid userId, DateTimeOffset now, AuthOptions settings, CancellationToken cancellationToken)
+    {
+        var maxAttempts = settings.LockoutMaxAttempts;
+        DateTimeOffset? lockUntil = now.AddMinutes(settings.LockoutMinutes);
+        var lockAfterRestart = maxAttempts <= 1 ? lockUntil : null;
+
+        await db.Users
+            .Where(candidate => candidate.Id == userId)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(
+                        candidate => candidate.FailedLoginCount,
+                        candidate => candidate.LockoutEnd != null && candidate.LockoutEnd <= now
+                            ? 1
+                            : candidate.FailedLoginCount + 1)
+                    .SetProperty(
+                        candidate => candidate.LockoutEnd,
+                        candidate => candidate.LockoutEnd != null && candidate.LockoutEnd <= now
+                            ? lockAfterRestart
+                            : (candidate.FailedLoginCount + 1 >= maxAttempts ? lockUntil : candidate.LockoutEnd)),
+                cancellationToken);
+
+        return await db.Users
+            .AsNoTracking()
+            .AnyAsync(candidate => candidate.Id == userId && candidate.LockoutEnd > now, cancellationToken);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed login for user {UserId} ({Reason}) from {RemoteIp}")]

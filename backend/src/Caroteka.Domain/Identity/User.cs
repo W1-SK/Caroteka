@@ -9,8 +9,6 @@ public sealed partial class User
     public const int UserNameMinLength = 3;
     public const int UserNameMaxLength = 32;
     public const int AvatarUrlMaxLength = 512;
-    public const int MaxFailedLoginAttempts = 5;
-    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
     private readonly List<UserRole> _roles = [];
 
@@ -86,21 +84,6 @@ public sealed partial class User
     }
 
     public bool IsLockedOut(DateTimeOffset now) => LockoutEnd is { } until && until > now;
-
-    public void RegisterFailedLogin(DateTimeOffset now, int maxAttempts = MaxFailedLoginAttempts, TimeSpan? lockoutDuration = null)
-    {
-        if (LockoutEnd is not null && LockoutEnd <= now)
-        {
-            FailedLoginCount = 0;
-            LockoutEnd = null;
-        }
-
-        FailedLoginCount++;
-        if (FailedLoginCount >= maxAttempts)
-        {
-            LockoutEnd = now + (lockoutDuration ?? LockoutDuration);
-        }
-    }
 
     public void ResetLockout()
     {
