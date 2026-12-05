@@ -104,7 +104,21 @@ public sealed class CompendiumReader(ApplicationDbContext db, IOptions<Compendiu
         where TEntry : CompendiumEntry
         where TDto : CompendiumEntryDto
     {
-        var body = (MemberInitExpression)projection.Body;
+        if (projection.Body is not MemberInitExpression body)
+        {
+            throw new InvalidOperationException(
+                $"Compendium projection to {typeof(TDto).Name} must be an object initializer (new {typeof(TDto).Name} {{ ... }}).");
+        }
+
+        var preBound = body.Bindings
+            .Select(binding => binding.Member.Name)
+            .FirstOrDefault(name => name is nameof(CompendiumEntryDto.Description) or nameof(CompendiumEntryDto.DataJson));
+        if (preBound is not null)
+        {
+            throw new InvalidOperationException(
+                $"Compendium list projection to {typeof(TDto).Name} must not bind {preBound}; it is added for the detail endpoint only.");
+        }
+
         var entry = projection.Parameters[0];
         MemberBinding[] detail =
         [
