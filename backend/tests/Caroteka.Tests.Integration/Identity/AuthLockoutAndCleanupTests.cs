@@ -7,11 +7,14 @@ using Caroteka.Tests.Integration.Database;
 using Caroteka.Tests.Integration.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Caroteka.Tests.Integration.Identity;
 
 public class AuthLockoutAndCleanupTests(PostgresFixture database) : DatabaseTest(database)
 {
+    private const string Password = "CorrectHorseBattery99!";
+
     private readonly CancellationToken _cancellationToken = TestContext.Current.CancellationToken;
 
     [Fact]
@@ -75,6 +78,67 @@ public class AuthLockoutAndCleanupTests(PostgresFixture database) : DatabaseTest
     }
 
     [Fact]
+    public async Task Parallel_wrong_passwords_each_count_and_lock_the_account()
+    {
+        const int attempts = 10;
+        using var factory = Database.CreateFactory();
+        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        var userId = await RegisterAsync(client, "boromir@gondor.test", "Boromir");
+
+        // Every attempt reads the counter before any of them writes: the writes queue behind this row lock.
+        await using (var connection = new NpgsqlConnection(Database.ConnectionString))
+        {
+            await connection.OpenAsync(_cancellationToken);
+            await using var blocker = await connection.BeginTransactionAsync(_cancellationToken);
+            await using (var lockRow = new NpgsqlCommand("SELECT id FROM users WHERE id = @id FOR UPDATE", connection, blocker))
+            {
+                lockRow.Parameters.AddWithValue("id", userId);
+                await lockRow.ExecuteNonQueryAsync(_cancellationToken);
+            }
+
+            var logins = Enumerable.Range(0, attempts)
+                .Select(_ => LoginStatusAsync(client, "boromir@gondor.test", "WrongPassword123!"))
+                .ToArray();
+            await RowLockWaits.WaitForBlockedBackendsAsync(Database.ConnectionString, attempts, _cancellationToken);
+            await blocker.CommitAsync(_cancellationToken);
+
+            (await Task.WhenAll(logins)).ShouldAllBe(status => status == HttpStatusCode.Unauthorized);
+        }
+
+        var (failedCount, lockoutEnd) = await LockoutStateAsync(factory, userId);
+        failedCount.ShouldBe(attempts);
+        lockoutEnd.ShouldNotBeNull().ShouldBeGreaterThan(DateTimeOffset.UtcNow);
+
+        (await LoginStatusAsync(client, "boromir@gondor.test", Password)).ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Wrong_password_after_an_expired_lockout_restarts_the_count()
+    {
+        using var factory = Database.CreateFactory();
+        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        var userId = await RegisterAsync(client, "faramir@gondor.test", "Faramir");
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.Users
+                .Where(u => u.Id == userId)
+                .ExecuteUpdateAsync(
+                    set => set
+                        .SetProperty(u => u.FailedLoginCount, 7)
+                        .SetProperty(u => u.LockoutEnd, DateTimeOffset.UtcNow.AddSeconds(-5)),
+                    _cancellationToken);
+        }
+
+        (await LoginStatusAsync(client, "faramir@gondor.test", "WrongPassword123!")).ShouldBe(HttpStatusCode.Unauthorized);
+
+        var (failedCount, lockoutEnd) = await LockoutStateAsync(factory, userId);
+        failedCount.ShouldBe(1);
+        lockoutEnd.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Cleanup_deletes_only_expired_tokens_and_keeps_revoked_unexpired_tokens()
     {
         using var factory = Database.CreateFactory();
@@ -112,5 +176,32 @@ public class AuthLockoutAndCleanupTests(PostgresFixture database) : DatabaseTest
             remainingHashes.ShouldContain(RefreshTokenCodec.Hash("active"));
             remainingHashes.ShouldNotContain(RefreshTokenCodec.Hash("expired"));
         }
+    }
+
+    private async Task<Guid> RegisterAsync(HttpClient client, string email, string userName)
+    {
+        using var response = await client.PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            email,
+            userName,
+            password = Password,
+            passwordConfirmation = Password,
+        }, _cancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        return (await response.Content.ReadFromJsonAsync<AuthResponse>(_cancellationToken))!.UserId;
+    }
+
+    private async Task<HttpStatusCode> LoginStatusAsync(HttpClient client, string email, string password)
+    {
+        using var response = await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password }, _cancellationToken);
+        return response.StatusCode;
+    }
+
+    private async Task<(int FailedCount, DateTimeOffset? LockoutEnd)> LockoutStateAsync(CarotekaApiFactory factory, Guid userId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == userId, _cancellationToken);
+        return (user.FailedLoginCount, user.LockoutEnd);
     }
 }
