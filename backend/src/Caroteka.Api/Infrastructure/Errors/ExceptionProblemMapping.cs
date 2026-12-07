@@ -15,6 +15,7 @@ public static class ExceptionProblemMapping
         ConflictException => new(StatusCodes.Status409Conflict, "The resource already exists.", true),
         NotFoundException => new(StatusCodes.Status404NotFound, "The resource was not found.", true),
         ForbiddenException => new(StatusCodes.Status403Forbidden, "Access to the resource is forbidden.", true),
+        ServiceUnavailableException => new(StatusCodes.Status503ServiceUnavailable, "The service is temporarily overloaded.", true),
         BadHttpRequestException badRequest => new(badRequest.StatusCode, "The request could not be processed.", false),
         _ => new(StatusCodes.Status500InternalServerError, "An unexpected error occurred.", false),
     };

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Caroteka.Api.Infrastructure.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
@@ -23,7 +24,13 @@ public sealed partial class ApiExceptionHandler(
         var mapping = ExceptionProblemMapping.For(exception);
         var exceptionType = exception.GetType();
 
-        if (mapping.Status >= StatusCodes.Status500InternalServerError)
+        if (exception is ServiceUnavailableException unavailable)
+        {
+            LogOverloaded(logger, exceptionType);
+            httpContext.Response.Headers.RetryAfter =
+                ((int)Math.Ceiling(unavailable.RetryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        }
+        else if (mapping.Status >= StatusCodes.Status500InternalServerError)
         {
             LogUnhandled(logger, exception);
         }
@@ -61,6 +68,9 @@ public sealed partial class ApiExceptionHandler(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception while processing the request")]
     private static partial void LogUnhandled(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Request rejected because the server is overloaded ({ExceptionType})")]
+    private static partial void LogOverloaded(ILogger logger, Type exceptionType);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Request failed with status {StatusCode} ({ExceptionType})")]
     private static partial void LogHandled(ILogger logger, int statusCode, Type exceptionType);

@@ -38,6 +38,7 @@ public sealed class PasswordHashingOptions
     public const int MinimumProductionIterations = 2;
     public const int MinimumProductionParallelism = 1;
     public const int MaximumMemoryKiB = 524288;
+    public const int MaximumQueueTimeoutSeconds = 60;
 
     public int MemoryKiB { get; set; } = MinimumProductionMemoryKiB;
 
@@ -46,6 +47,8 @@ public sealed class PasswordHashingOptions
     public int Parallelism { get; set; } = MinimumProductionParallelism;
 
     public int MaxConcurrency { get; set; } = 4;
+
+    public int QueueTimeoutSeconds { get; set; } = 10;
 }
 
 public sealed class AuthOptionsValidator(IHostEnvironment environment) : IValidateOptions<AuthOptions>
@@ -108,6 +111,11 @@ public sealed class AuthOptionsValidator(IHostEnvironment environment) : IValida
         if (hashing.MaxConcurrency <= 0)
         {
             failures.Add("Auth:PasswordHashing:MaxConcurrency must be positive.");
+        }
+
+        if (hashing.QueueTimeoutSeconds is <= 0 or > PasswordHashingOptions.MaximumQueueTimeoutSeconds)
+        {
+            failures.Add($"Auth:PasswordHashing:QueueTimeoutSeconds must be between 1 and {PasswordHashingOptions.MaximumQueueTimeoutSeconds}.");
         }
 
         if (!environment.IsDevelopmentOrTesting())

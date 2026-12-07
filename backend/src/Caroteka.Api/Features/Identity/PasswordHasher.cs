@@ -7,7 +7,7 @@ using Org.BouncyCastle.Crypto.Parameters;
 
 namespace Caroteka.Api.Features.Identity;
 
-public sealed class PasswordHasher : IDisposable
+public sealed class PasswordHasher
 {
     public const int Argon2Version = 19;
     public const int SaltSizeBytes = 16;
@@ -19,16 +19,16 @@ public sealed class PasswordHasher : IDisposable
     private readonly int _memoryKiB;
     private readonly int _iterations;
     private readonly int _parallelism;
-    private readonly SemaphoreSlim _concurrencyGate;
+    private readonly PasswordHashingGate _gate;
     private readonly Lazy<string> _dummyHash;
 
-    public PasswordHasher(IOptions<AuthOptions> authOptions)
+    public PasswordHasher(IOptions<AuthOptions> authOptions, PasswordHashingGate gate)
     {
         var settings = authOptions.Value.PasswordHashing;
         _memoryKiB = settings.MemoryKiB;
         _iterations = settings.Iterations;
         _parallelism = settings.Parallelism;
-        _concurrencyGate = new SemaphoreSlim(settings.MaxConcurrency, settings.MaxConcurrency);
+        _gate = gate;
         _dummyHash = new Lazy<string>(() => ComputeEncodedHash("dummy-timing-guard-password", _memoryKiB, _iterations, _parallelism));
     }
 
@@ -36,15 +36,8 @@ public sealed class PasswordHasher : IDisposable
     {
         ArgumentException.ThrowIfNullOrEmpty(password);
 
-        await _concurrencyGate.WaitAsync(cancellationToken);
-        try
-        {
-            return ComputeEncodedHash(password, _memoryKiB, _iterations, _parallelism);
-        }
-        finally
-        {
-            _concurrencyGate.Release();
-        }
+        using var slot = await _gate.EnterAsync(cancellationToken);
+        return ComputeEncodedHash(password, _memoryKiB, _iterations, _parallelism);
     }
 
     public async Task<bool> VerifyAsync(string password, string encodedHash, CancellationToken cancellationToken = default)
@@ -54,16 +47,9 @@ public sealed class PasswordHasher : IDisposable
             return false;
         }
 
-        await _concurrencyGate.WaitAsync(cancellationToken);
-        try
-        {
-            var actualHash = DeriveKey(password, salt, memoryKiB, iterations, parallelism, expectedHash.Length);
-            return CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
-        }
-        finally
-        {
-            _concurrencyGate.Release();
-        }
+        using var slot = await _gate.EnterAsync(cancellationToken);
+        var actualHash = DeriveKey(password, salt, memoryKiB, iterations, parallelism, expectedHash.Length);
+        return CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
     }
 
     public async Task VerifyDummyAsync(string password, CancellationToken cancellationToken = default)
@@ -89,8 +75,6 @@ public sealed class PasswordHasher : IDisposable
             || iterations != _iterations
             || parallelism != _parallelism;
     }
-
-    public void Dispose() => _concurrencyGate.Dispose();
 
     internal static string FormatHashForTesting(string password, int memoryKiB, int iterations, int parallelism) =>
         ComputeEncodedHash(password, memoryKiB, iterations, parallelism);

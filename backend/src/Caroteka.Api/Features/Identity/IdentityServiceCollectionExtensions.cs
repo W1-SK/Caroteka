@@ -8,6 +8,7 @@ public static class IdentityServiceCollectionExtensions
     public static IServiceCollection AddIdentityModule(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<PasswordHashingGate>();
         services.AddSingleton<PasswordHasher>();
         services.AddSingleton<JwtTokenService>();
         services.AddSingleton<RefreshCookieOriginCheck>();
