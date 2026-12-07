@@ -125,6 +125,7 @@ Settings come from `appsettings.json`, `appsettings.{Environment}.json`, user se
 | `Auth:PasswordHashing:MemoryKiB` / `Iterations` / `Parallelism` | `19456` / `2` / `1` | Argon2id cost (OWASP minimum, enforced outside Development/Testing). Raising them rehashes passwords on the next login. |
 | `Auth:PasswordHashing:MaxConcurrency` | `4` | Parallel hash computations; bounds memory use under a login flood. |
 | `RateLimiting:Global` / `Auth` / `Join` | `300` / `10` / `5` per `60` s | `PermitLimit` and `WindowSeconds`, per client IP. |
+| `RequestLimits:MaxRequestBodyBytes` | `1048576` (1 MB) | Largest request body accepted by Kestrel (1 B – 30 MB, validated at startup); larger bodies get `413`. Character, spellbook and custom spell writes keep their own lower limits. |
 | `ApiDocs:Enabled` | `false` (Development: `true`) | Serves `/openapi/v1.json`, `/scalar/v1` and `/docs`. |
 
 See `.env.example` for a production environment file.
@@ -140,6 +141,8 @@ location = /health/ready {
     proxy_pass http://caroteka_api;
 }
 ```
+
+Keep Nginx `client_max_body_size` at or below `RequestLimits:MaxRequestBodyBytes` (the Nginx default `1m` matches the API default), so oversized bodies are rejected at the proxy.
 
 Migrations are applied before a new version starts, with `dotnet ef database update` or an EF Core migration bundle (`dotnet ef migrations bundle`).
 
