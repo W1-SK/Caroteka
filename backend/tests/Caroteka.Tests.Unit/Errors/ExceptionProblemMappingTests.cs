@@ -16,6 +16,7 @@ public class ExceptionProblemMappingTests
         { new ConflictException("Email already taken."), 409, true },
         { new NotFoundException("Character was not found."), 404, true },
         { new ForbiddenException("Not your campaign."), 403, true },
+        { new ServiceUnavailableException("Busy.", TimeSpan.FromSeconds(5)), 503, true },
         { new BadHttpRequestException("Body too large.", StatusCodes.Status413PayloadTooLarge), 413, false },
         { new InvalidOperationException("Connection string leaked here."), 500, false },
     };

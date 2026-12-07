@@ -18,6 +18,24 @@ public class AuthOptionsValidatorTests
         result.Succeeded.ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(PasswordHashingOptions.MaximumQueueTimeoutSeconds + 1)]
+    public void Password_hashing_queue_timeout_out_of_range_fails(int seconds)
+    {
+        var options = new AuthOptions { PasswordHashing = new PasswordHashingOptions { QueueTimeoutSeconds = seconds } };
+
+        var result = _productionValidator.Validate(null, options);
+
+        result.Failed.ShouldBeTrue();
+        result.FailureMessage!.ShouldContain("Auth:PasswordHashing:QueueTimeoutSeconds");
+    }
+
+    [Fact]
+    public void Password_hashing_queue_timeout_defaults_to_ten_seconds() =>
+        new PasswordHashingOptions().QueueTimeoutSeconds.ShouldBe(10);
+
     [Fact]
     public void Access_tokens_are_short_lived_by_default() =>
         new AuthOptions().AccessTokenMinutes.ShouldBe(15);

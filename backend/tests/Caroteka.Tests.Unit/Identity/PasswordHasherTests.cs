@@ -1,13 +1,24 @@
+using System.Diagnostics;
 using Caroteka.Api.Features.Identity;
+using Caroteka.Api.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
 namespace Caroteka.Tests.Unit.Identity;
 
 public sealed class PasswordHasherTests : IDisposable
 {
-    private readonly PasswordHasher _hasher = CreateHasher(memoryKiB: 1024, iterations: 1, parallelism: 1, maxConcurrency: 2);
+    private readonly List<PasswordHashingGate> _gates = [];
+    private readonly PasswordHasher _hasher;
 
-    public void Dispose() => _hasher.Dispose();
+    public PasswordHasherTests() => _hasher = CreateHasher(memoryKiB: 1024, iterations: 1, parallelism: 1, maxConcurrency: 2);
+
+    public void Dispose()
+    {
+        foreach (var gate in _gates)
+        {
+            gate.Dispose();
+        }
+    }
 
     [Fact]
     public async Task Hash_uses_standard_phc_argon2id_format_and_verifies_round_trip()
@@ -53,7 +64,7 @@ public sealed class PasswordHasherTests : IDisposable
         var cancellationToken = TestContext.Current.CancellationToken;
         var encoded = await _hasher.HashAsync("CorrectHorseBattery99!", cancellationToken);
 
-        using var upgraded = CreateHasher(memoryKiB: 19456, iterations: 2, parallelism: 1, maxConcurrency: 2);
+        var upgraded = CreateHasher(memoryKiB: 19456, iterations: 2, parallelism: 1, maxConcurrency: 2);
 
         upgraded.NeedsRehash(encoded).ShouldBeTrue();
         (await upgraded.VerifyAsync("CorrectHorseBattery99!", encoded, cancellationToken)).ShouldBeTrue();
@@ -65,8 +76,48 @@ public sealed class PasswordHasherTests : IDisposable
         await _hasher.VerifyDummyAsync("SomePassword123!", TestContext.Current.CancellationToken);
     }
 
-    private static PasswordHasher CreateHasher(int memoryKiB, int iterations, int parallelism, int maxConcurrency) =>
-        new(Options.Create(new AuthOptions
+    [Fact]
+    public async Task Hash_and_verify_fail_with_503_exception_when_no_slot_frees_up_within_the_queue_timeout()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var (hasher, gate) = CreateHasherWithGate(maxConcurrency: 1, queueTimeoutSeconds: 1);
+        var encoded = await hasher.HashAsync("CorrectHorseBattery99!", cancellationToken);
+
+        using (await gate.EnterAsync(cancellationToken))
+        {
+            var stopwatch = Stopwatch.StartNew();
+            var busy = await Should.ThrowAsync<ServiceUnavailableException>(() => hasher.VerifyAsync("CorrectHorseBattery99!", encoded, cancellationToken));
+            stopwatch.Elapsed.ShouldBeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(900));
+            busy.RetryAfter.ShouldBe(PasswordHashingGate.RetryAfter);
+
+            await Should.ThrowAsync<ServiceUnavailableException>(() => hasher.HashAsync("CorrectHorseBattery99!", cancellationToken));
+            await Should.ThrowAsync<ServiceUnavailableException>(() => hasher.VerifyDummyAsync("CorrectHorseBattery99!", cancellationToken));
+        }
+
+        (await hasher.VerifyAsync("CorrectHorseBattery99!", encoded, cancellationToken)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Failed_operations_release_their_slot()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var (hasher, gate) = CreateHasherWithGate(maxConcurrency: 1, queueTimeoutSeconds: 1);
+
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            (await hasher.VerifyAsync("Wrong", "$argon2id$v=19$m=1024,t=1,p=1$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaA", cancellationToken)).ShouldBeFalse();
+        }
+
+        using var slot = await gate.EnterAsync(cancellationToken);
+    }
+
+    private PasswordHasher CreateHasher(int memoryKiB, int iterations, int parallelism, int maxConcurrency) =>
+        CreateHasherWithGate(maxConcurrency, queueTimeoutSeconds: 10, memoryKiB, iterations, parallelism).Hasher;
+
+    private (PasswordHasher Hasher, PasswordHashingGate Gate) CreateHasherWithGate(
+        int maxConcurrency, int queueTimeoutSeconds, int memoryKiB = 1024, int iterations = 1, int parallelism = 1)
+    {
+        var options = Options.Create(new AuthOptions
         {
             PasswordHashing = new PasswordHashingOptions
             {
@@ -74,6 +125,11 @@ public sealed class PasswordHasherTests : IDisposable
                 Iterations = iterations,
                 Parallelism = parallelism,
                 MaxConcurrency = maxConcurrency,
+                QueueTimeoutSeconds = queueTimeoutSeconds,
             },
-        }));
+        });
+        var gate = new PasswordHashingGate(options);
+        _gates.Add(gate);
+        return (new PasswordHasher(options, gate), gate);
+    }
 }
