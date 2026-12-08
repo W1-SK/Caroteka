@@ -124,6 +124,7 @@ Settings come from `appsettings.json`, `appsettings.{Environment}.json`, user se
 | `Auth:RefreshCookie:SameSite` | `Strict` | `Strict`, `Lax` or `None`. Use `None` only when the frontend is on a different site than the API. |
 | `Auth:PasswordHashing:MemoryKiB` / `Iterations` / `Parallelism` | `19456` / `2` / `1` | Argon2id cost (OWASP minimum, enforced outside Development/Testing). Raising them rehashes passwords on the next login. |
 | `Auth:PasswordHashing:MaxConcurrency` | `4` | Parallel hash computations; bounds memory use under a login flood. |
+| `Auth:PasswordHashing:QueueTimeoutSeconds` | `10` | Longest wait for a free hashing slot (1–60); after that the request gets `503` with `Retry-After: 5`. |
 | `RateLimiting:Global` / `Auth` / `Join` | `300` / `10` / `5` per `60` s | `PermitLimit` and `WindowSeconds`, per client IP. |
 | `RequestLimits:MaxRequestBodyBytes` | `1048576` (1 MB) | Largest request body accepted by Kestrel (1 B – 30 MB, validated at startup); larger bodies get `413`. Character, spellbook and custom spell writes keep their own lower limits. |
 | `ApiDocs:Enabled` | `false` (Development: `true`) | Serves `/openapi/v1.json`, `/scalar/v1` and `/docs`. |

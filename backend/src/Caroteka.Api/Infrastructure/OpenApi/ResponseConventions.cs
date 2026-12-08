@@ -43,17 +43,25 @@ internal static class ResponseConventions
 
         // The per-client global limiter covers every API endpoint, on top of the stricter named policies.
         AddProblem(operation, context, "429", "Too Many Requests", ProblemSchema);
-        if (operation.Responses["429"] is OpenApiResponse tooManyRequests)
+        AddRetryAfter(operation, "429", "Seconds until the rate limit window resets.");
+
+        // Declared by the endpoints that hash passwords; the header comes from ApiExceptionHandler.
+        AddRetryAfter(operation, "503", "Seconds to wait before retrying while password hashing is saturated.");
+
+        return Task.CompletedTask;
+    }
+
+    private static void AddRetryAfter(OpenApiOperation operation, string status, string description)
+    {
+        if (operation.Responses!.TryGetValue(status, out var response) && response is OpenApiResponse concrete)
         {
-            tooManyRequests.Headers ??= new Dictionary<string, IOpenApiHeader>();
-            tooManyRequests.Headers["Retry-After"] = new OpenApiHeader
+            concrete.Headers ??= new Dictionary<string, IOpenApiHeader>();
+            concrete.Headers["Retry-After"] = new OpenApiHeader
             {
-                Description = "Seconds until the rate limit window resets.",
+                Description = description,
                 Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Format = "int32" },
             };
         }
-
-        return Task.CompletedTask;
     }
 
     // Extension members written on every error response by ProblemDetailsSetup.
