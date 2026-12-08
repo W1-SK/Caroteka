@@ -42,6 +42,8 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
 
         RuleFor(request => request.AvatarUrl)
             .MaximumLength(User.AvatarUrlMaxLength)
+            .Must(avatarUrl => AvatarUrlPolicy.IsAllowed(avatarUrl!.Trim()))
+            .WithMessage("Avatar URL must be an https:// URL or a path starting with a single '/'.")
             .When(request => !string.IsNullOrWhiteSpace(request.AvatarUrl));
     }
 }

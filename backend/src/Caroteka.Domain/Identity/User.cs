@@ -64,6 +64,11 @@ public sealed partial class User
             {
                 throw new DomainException($"Avatar URL must be at most {AvatarUrlMaxLength} characters long.");
             }
+
+            if (!AvatarUrlPolicy.IsAllowed(normalizedAvatar))
+            {
+                throw new DomainException("Avatar URL must be an https:// URL or a path starting with a single '/'.");
+            }
         }
 
         var user = new User
