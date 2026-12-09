@@ -53,6 +53,33 @@ public class AuthRegisterLoginMeTests(PostgresFixture database) : DatabaseTest(d
         setCookie.ShouldContain("path=/api/v1/auth", Case.Insensitive);
     }
 
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("data:text/html,<script>alert(1)</script>")]
+    [InlineData("//evil.example/a.png")]
+    public async Task Register_rejects_unsafe_avatar_url_with_422_and_creates_no_user(string avatarUrl)
+    {
+        using var factory = Database.CreateFactory();
+        using var client = CreateHttpsClient(factory);
+
+        using var response = await client.PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            email = "pippin@shire.test",
+            userName = "Pippin",
+            password = "CorrectHorseBattery99!",
+            passwordConfirmation = "CorrectHorseBattery99!",
+            avatarUrl,
+        }, _cancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        var problem = await ProblemJson.ReadAsync(response);
+        problem.GetProperty("errors").TryGetProperty("avatarUrl", out _).ShouldBeTrue();
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<Api.Infrastructure.Persistence.ApplicationDbContext>();
+        (await db.Users.AnyAsync(_cancellationToken)).ShouldBeFalse();
+    }
+
     [Fact]
     public async Task Register_rejects_duplicate_normalized_email_or_username_with_409()
     {
