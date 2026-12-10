@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Caroteka.Api.Infrastructure.Errors;
 using Caroteka.Api.Infrastructure.Persistence;
 using Caroteka.Domain.Identity;
@@ -13,6 +14,7 @@ public sealed record RegisterRequest(
     string UserName,
     string Password,
     string PasswordConfirmation,
+    [property: Description("Absolute https:// URL or a path starting with a single /. Other schemes are rejected with 422.")]
     string? AvatarUrl = null);
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
