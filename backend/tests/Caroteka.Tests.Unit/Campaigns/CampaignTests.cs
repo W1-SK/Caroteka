@@ -61,6 +61,18 @@ public class CampaignTests
         campaign.CanDungeonMasterEditStats(dmId, playerId).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData(CampaignMemberRole.DungeonMaster)]
+    [InlineData(CampaignMemberRole.Spectator)]
+    public void Only_players_can_grant_or_revoke_dm_stat_edits(CampaignMemberRole role)
+    {
+        var member = CampaignMember.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), role, Now);
+
+        Should.Throw<DomainException>(member.GrantDmStatEditPermission);
+        Should.Throw<DomainException>(member.RevokeDmStatEditPermission);
+        member.AllowsDmStatEdits.ShouldBeFalse();
+    }
+
     [Fact]
     public void DmNote_maps_shared_alias_based_on_target_user_presence()
     {

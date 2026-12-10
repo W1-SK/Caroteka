@@ -86,7 +86,15 @@ public sealed class CampaignMember
         AllowsDmStatEdits = true;
     }
 
-    public void RevokeDmStatEditPermission() => AllowsDmStatEdits = false;
+    public void RevokeDmStatEditPermission()
+    {
+        if (MemberRole != CampaignMemberRole.Player)
+        {
+            throw new DomainException("Only players can revoke DM stat edit permission.");
+        }
+
+        AllowsDmStatEdits = false;
+    }
 
     public bool CanDungeonMasterEditStats() => MemberRole == CampaignMemberRole.Player && AllowsDmStatEdits;
 
