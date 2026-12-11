@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Caroteka.Api.Features.Characters;
 
 namespace Caroteka.Api.Features.Campaigns;
@@ -143,4 +144,11 @@ public sealed record JoinCampaignRequest
     public string InviteCode { get; init; } = string.Empty;
 
     public Guid? CharacterId { get; init; }
+}
+
+public sealed record UpdateDmStatEditsRequest
+{
+    // Nullable so a missing property fails validation instead of silently meaning false.
+    [Description("Required. true lets the campaign DM change this member's character hit points; false withdraws it.")]
+    public bool? AllowsDmStatEdits { get; init; }
 }

@@ -156,6 +156,17 @@ public sealed class CampaignsController(CampaignService service, ICurrentUser cu
         return NoContent();
     }
 
+    [HttpPut("{id:guid}/membership/dm-stat-edits", Name = "updateCampaignDmStatEdits")]
+    [EndpointSummary("Allow or forbid the campaign DM to change the hit points of the caller's character")]
+    [EndpointDescription("Only for the caller's own Player membership. Not a member: 404. DungeonMaster or Spectator membership: 422.")]
+    [ProducesResponseType<CampaignMemberDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    public Task<CampaignMemberDto> UpdateDmStatEdits(Guid id, [FromBody] UpdateDmStatEditsRequest request, CancellationToken cancellationToken) =>
+        service.SetDmStatEditsAsync(id, RequireUserId(), request.AllowsDmStatEdits!.Value, cancellationToken);
+
     private Guid RequireUserId() =>
         currentUser.UserId ?? throw new UnauthorizedException("Invalid user subject.");
 }

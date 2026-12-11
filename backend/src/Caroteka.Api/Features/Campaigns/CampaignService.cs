@@ -334,6 +334,31 @@ public sealed class CampaignService(
         return await MapMembersAsync(campaign.Members, cancellationToken);
     }
 
+    // Only the member can change their own consent, so the DM can never grant themselves edit rights.
+    public async Task<CampaignMemberDto> SetDmStatEditsAsync(
+        Guid campaignId,
+        Guid callerUserId,
+        bool allowsDmStatEdits,
+        CancellationToken cancellationToken)
+    {
+        var member = await db.CampaignMembers
+            .FirstOrDefaultAsync(m => m.CampaignId == campaignId && m.UserId == callerUserId, cancellationToken)
+            ?? throw NotFoundException.For("Campaign");
+
+        if (allowsDmStatEdits)
+        {
+            member.GrantDmStatEditPermission();
+        }
+        else
+        {
+            member.RevokeDmStatEditPermission();
+        }
+
+        await WriteRaces.SaveChangesAsync(db, CampaignChangedMessage, "The campaign member no longer exists.", cancellationToken);
+
+        return (await MapMembersAsync([member], cancellationToken)).Single();
+    }
+
     public async Task<RegenerateInviteResponse> RegenerateInviteCodeAsync(
         Guid campaignId,
         Guid callerUserId,

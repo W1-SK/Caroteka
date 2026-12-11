@@ -59,3 +59,9 @@ public sealed class JoinCampaignRequestValidator : AbstractValidator<JoinCampaig
             .WithMessage("CharacterId must be a valid non-empty GUID.");
     }
 }
+
+public sealed class UpdateDmStatEditsRequestValidator : AbstractValidator<UpdateDmStatEditsRequest>
+{
+    public UpdateDmStatEditsRequestValidator() =>
+        RuleFor(r => r.AllowsDmStatEdits).NotNull();
+}
