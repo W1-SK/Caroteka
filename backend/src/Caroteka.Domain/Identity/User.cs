@@ -90,12 +90,6 @@ public sealed partial class User
 
     public bool IsLockedOut(DateTimeOffset now) => LockoutEnd is { } until && until > now;
 
-    public void ResetLockout()
-    {
-        FailedLoginCount = 0;
-        LockoutEnd = null;
-    }
-
     public void GrantRole(AppRole role)
     {
         if (!Enum.IsDefined(role))

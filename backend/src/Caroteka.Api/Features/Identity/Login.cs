@@ -77,13 +77,22 @@ public sealed partial class Login(
         // Holding the row lock until our token is inserted means that revocation either already committed (and the
         // stamp differs) or runs after us and sees the new token. FOR NO KEY UPDATE rather than FOR SHARE because
         // this transaction may update the row itself; two logins upgrading shared locks would deadlock.
-        var lockedStamp = await db.Database
-            .SqlQuery<Guid>($"SELECT security_stamp AS \"Value\" FROM users WHERE id = {user.Id} FOR NO KEY UPDATE")
+        var locked = await db.Database
+            .SqlQuery<LockedUserState>(
+                $"SELECT security_stamp, lockout_end FROM users WHERE id = {user.Id} FOR NO KEY UPDATE")
             .ToListAsync(cancellationToken);
 
-        if (lockedStamp.Count == 0 || lockedStamp[0] != user.SecurityStamp)
+        if (locked.Count == 0 || locked[0].SecurityStamp != user.SecurityStamp)
         {
             LogFailedLogin(logger, user.Id, "CredentialsChanged", clientIp);
+            throw new UnauthorizedException(InvalidCredentialsMessage);
+        }
+
+        // The lockout check above used the row as read before the password was verified; wrong passwords of the same
+        // burst may have locked the account since then, so a correct guess queued behind them must not get in.
+        if (locked[0].LockoutEnd is { } lockoutEnd && lockoutEnd > now)
+        {
+            LogFailedLogin(logger, user.Id, "LockedOut", clientIp);
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
@@ -93,7 +102,15 @@ public sealed partial class Login(
             user.UpgradePasswordHash(upgradedHash);
         }
 
-        user.ResetLockout();
+        // Written explicitly: the tracked snapshot may predate failures counted while this request waited for the
+        // row lock, so change detection could see "already 0" and skip the reset.
+        await db.Users
+            .Where(candidate => candidate.Id == user.Id)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(candidate => candidate.FailedLoginCount, 0)
+                    .SetProperty(candidate => candidate.LockoutEnd, (DateTimeOffset?)null),
+                cancellationToken);
 
         var rawRefreshToken = RefreshTokenCodec.Generate();
         var refreshExpiresAt = now.AddDays(settings.RefreshTokenDays);
@@ -128,7 +145,8 @@ public sealed partial class Login(
     }
 
     // A single UPDATE whose SET expressions read the row's current values: parallel wrong passwords queue on the row
-    // lock and each one counts, so a burst of attempts cannot share one read of the counter and slip past the limit.
+    // lock and each one counts exactly once. Attempts that passed the early lockout check still verify their password,
+    // but a correct one is rejected under the row lock in HandleAsync once any of them has locked the account.
     private async Task<bool> RegisterFailedLoginAsync(Guid userId, DateTimeOffset now, AuthOptions settings, CancellationToken cancellationToken)
     {
         var maxAttempts = settings.LockoutMaxAttempts;
@@ -159,3 +177,5 @@ public sealed partial class Login(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed login for user {UserId} ({Reason}) from {RemoteIp}")]
     private static partial void LogFailedLogin(ILogger logger, Guid? userId, string reason, string remoteIp);
 }
+
+internal sealed record LockedUserState(Guid SecurityStamp, DateTimeOffset? LockoutEnd);
