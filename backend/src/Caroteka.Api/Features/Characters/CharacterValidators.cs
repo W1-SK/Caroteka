@@ -230,6 +230,19 @@ public sealed class InventoryDataDtoValidator : AbstractValidator<InventoryDataD
                 .When(x => x.CompendiumItemId.HasValue)
                 .WithMessage("CompendiumItemId must be a valid non-empty GUID.");
         });
+
+        // Item ids identify rows for the frontend; a duplicate would make edits and removals hit the wrong item.
+        RuleFor(i => i.Items).Custom((items, context) =>
+        {
+            var seen = new HashSet<Guid>();
+            for (var index = 0; index < items.Count; index++)
+            {
+                if (items[index] is { } item && item.Id != Guid.Empty && !seen.Add(item.Id))
+                {
+                    context.AddFailure($"{nameof(InventoryDataDto.Items)}[{index}].{nameof(InventoryItemDto.Id)}", "Inventory item ids must be unique.");
+                }
+            }
+        }).When(i => i.Items is not null);
     }
 }
 
@@ -262,6 +275,7 @@ public sealed class SpellbookDataDtoValidator : AbstractValidator<SpellbookDataD
             slot.RuleFor(x => x.Level).InclusiveBetween(1, 9);
             slot.RuleFor(x => x.Total).InclusiveBetween(0, 20);
             slot.RuleFor(x => x.Used).InclusiveBetween(0, 20);
+            slot.RuleFor(x => x.Used).LessThanOrEqualTo(x => x.Total).WithMessage("'Used' must not exceed 'Total'.");
         });
     }
 }
