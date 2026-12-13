@@ -113,6 +113,90 @@ public class AuthLockoutAndCleanupTests(PostgresFixture database) : DatabaseTest
     }
 
     [Fact]
+    public async Task Correct_password_waiting_on_the_row_lock_is_rejected_when_a_lockout_commits_first()
+    {
+        using var factory = Database.CreateFactory();
+        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        var userId = await RegisterAsync(client, "denethor@gondor.test", "Denethor");
+
+        // Stands in for the last wrong password of a parallel burst: the login read the user before this lockout
+        // committed and has already verified the password when it reaches the row lock.
+        HttpStatusCode status;
+        await using (var connection = new NpgsqlConnection(Database.ConnectionString))
+        {
+            await connection.OpenAsync(_cancellationToken);
+            await using var burst = await connection.BeginTransactionAsync(_cancellationToken);
+            await using (var lockAccount = new NpgsqlCommand(
+                "UPDATE users SET failed_login_count = 5, lockout_end = now() + interval '15 minutes' WHERE id = @id", connection, burst))
+            {
+                lockAccount.Parameters.AddWithValue("id", userId);
+                await lockAccount.ExecuteNonQueryAsync(_cancellationToken);
+            }
+
+            var login = LoginStatusAsync(client, "denethor@gondor.test", Password);
+            await RowLockWaits.WaitForBlockedBackendsAsync(Database.ConnectionString, 1, _cancellationToken);
+            await burst.CommitAsync(_cancellationToken);
+            status = await login;
+        }
+
+        status.ShouldBe(HttpStatusCode.Unauthorized);
+        var (failedCount, lockoutEnd) = await LockoutStateAsync(factory, userId);
+        failedCount.ShouldBe(5);
+        lockoutEnd.ShouldNotBeNull().ShouldBeGreaterThan(DateTimeOffset.UtcNow);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            (await db.RefreshTokens.CountAsync(token => token.UserId == userId, _cancellationToken)).ShouldBe(1);
+        }
+    }
+
+    [Fact]
+    public async Task Successful_login_clears_failures_that_committed_while_it_waited()
+    {
+        using var factory = Database.CreateFactory();
+        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        var userId = await RegisterAsync(client, "theoden@rohan.test", "Theoden");
+
+        HttpStatusCode status;
+        await using (var connection = new NpgsqlConnection(Database.ConnectionString))
+        {
+            await connection.OpenAsync(_cancellationToken);
+            await using var failures = await connection.BeginTransactionAsync(_cancellationToken);
+            await using (var countFailures = new NpgsqlCommand("UPDATE users SET failed_login_count = 3 WHERE id = @id", connection, failures))
+            {
+                countFailures.Parameters.AddWithValue("id", userId);
+                await countFailures.ExecuteNonQueryAsync(_cancellationToken);
+            }
+
+            var login = LoginStatusAsync(client, "theoden@rohan.test", Password);
+            await RowLockWaits.WaitForBlockedBackendsAsync(Database.ConnectionString, 1, _cancellationToken);
+            await failures.CommitAsync(_cancellationToken);
+            status = await login;
+        }
+
+        status.ShouldBe(HttpStatusCode.OK);
+        var (failedCount, lockoutEnd) = await LockoutStateAsync(factory, userId);
+        failedCount.ShouldBe(0);
+        lockoutEnd.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Successful_login_after_wrong_passwords_resets_the_counter()
+    {
+        using var factory = Database.CreateFactory();
+        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        var userId = await RegisterAsync(client, "eomer@rohan.test", "Eomer");
+
+        (await LoginStatusAsync(client, "eomer@rohan.test", "WrongPassword123!")).ShouldBe(HttpStatusCode.Unauthorized);
+        (await LoginStatusAsync(client, "eomer@rohan.test", "WrongPassword123!")).ShouldBe(HttpStatusCode.Unauthorized);
+        (await LockoutStateAsync(factory, userId)).FailedCount.ShouldBe(2);
+
+        (await LoginStatusAsync(client, "eomer@rohan.test", Password)).ShouldBe(HttpStatusCode.OK);
+
+        (await LockoutStateAsync(factory, userId)).ShouldBe((0, (DateTimeOffset?)null));
+    }
+
+    [Fact]
     public async Task Wrong_password_after_an_expired_lockout_restarts_the_count()
     {
         using var factory = Database.CreateFactory();
