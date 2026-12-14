@@ -4,6 +4,8 @@ using Caroteka.Domain.Identity;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
+using NpgsqlTypes;
 
 namespace Caroteka.Api.Features.Identity;
 
@@ -62,8 +64,8 @@ public sealed partial class Login(
 
         if (!await passwordHasher.VerifyAsync(request.Password, user.PasswordHash, cancellationToken))
         {
-            var lockedOut = await RegisterFailedLoginAsync(user.Id, now, settings, cancellationToken);
-            LogFailedLogin(logger, user.Id, lockedOut ? "LockedOutTriggered" : "BadPassword", clientIp);
+            var reason = await RegisterFailedLoginAsync(user.Id, now, settings, cancellationToken);
+            LogFailedLogin(logger, user.Id, reason, clientIp);
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
@@ -147,35 +149,44 @@ public sealed partial class Login(
     // A single UPDATE whose SET expressions read the row's current values: parallel wrong passwords queue on the row
     // lock and each one counts exactly once. Attempts that passed the early lockout check still verify their password,
     // but a correct one is rejected under the row lock in HandleAsync once any of them has locked the account.
-    private async Task<bool> RegisterFailedLoginAsync(Guid userId, DateTimeOffset now, AuthOptions settings, CancellationToken cancellationToken)
+    private async Task<string> RegisterFailedLoginAsync(Guid userId, DateTimeOffset now, AuthOptions settings, CancellationToken cancellationToken)
     {
         var maxAttempts = settings.LockoutMaxAttempts;
-        DateTimeOffset? lockUntil = now.AddMinutes(settings.LockoutMinutes);
-        var lockAfterRestart = maxAttempts <= 1 ? lockUntil : null;
+        var nowParameter = TimestampParameter("now", now);
+        var lockUntil = TimestampParameter("lock_until", now.AddMinutes(settings.LockoutMinutes));
+        var lockAfterRestart = TimestampParameter("lock_after_restart", maxAttempts <= 1 ? now.AddMinutes(settings.LockoutMinutes) : null);
 
-        await db.Users
-            .Where(candidate => candidate.Id == userId)
-            .ExecuteUpdateAsync(
-                set => set
-                    .SetProperty(
-                        candidate => candidate.FailedLoginCount,
-                        candidate => candidate.LockoutEnd != null && candidate.LockoutEnd <= now
-                            ? 1
-                            : candidate.FailedLoginCount + 1)
-                    .SetProperty(
-                        candidate => candidate.LockoutEnd,
-                        candidate => candidate.LockoutEnd != null && candidate.LockoutEnd <= now
-                            ? lockAfterRestart
-                            : (candidate.FailedLoginCount + 1 >= maxAttempts ? lockUntil : candidate.LockoutEnd)),
-                cancellationToken);
+        var updated = await db.Database
+            .SqlQuery<FailedLoginState>($"""
+                UPDATE users SET
+                    failed_login_count = CASE
+                        WHEN lockout_end IS NOT NULL AND lockout_end <= {nowParameter} THEN 1
+                        ELSE failed_login_count + 1 END,
+                    lockout_end = CASE
+                        WHEN lockout_end IS NOT NULL AND lockout_end <= {nowParameter} THEN {lockAfterRestart}
+                        WHEN failed_login_count + 1 >= {maxAttempts} THEN {lockUntil}
+                        ELSE lockout_end END
+                WHERE id = {userId}
+                RETURNING failed_login_count, lockout_end
+                """)
+            .ToListAsync(cancellationToken);
 
-        return await db.Users
-            .AsNoTracking()
-            .AnyAsync(candidate => candidate.Id == userId && candidate.LockoutEnd > now, cancellationToken);
+        if (updated.Count == 0 || updated[0].LockoutEnd is not { } lockoutEnd || lockoutEnd <= now)
+        {
+            return "BadPassword";
+        }
+
+        // The count only reaches the limit once per lockout (a restart begins at 1), so equality marks the trigger.
+        return updated[0].FailedLoginCount == maxAttempts ? "LockedOutTriggered" : "LockedOut";
     }
+
+    private static NpgsqlParameter TimestampParameter(string name, DateTimeOffset? value) =>
+        new(name, NpgsqlDbType.TimestampTz) { Value = value.HasValue ? value.Value : DBNull.Value };
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed login for user {UserId} ({Reason}) from {RemoteIp}")]
     private static partial void LogFailedLogin(ILogger logger, Guid? userId, string reason, string remoteIp);
 }
 
 internal sealed record LockedUserState(Guid SecurityStamp, DateTimeOffset? LockoutEnd);
+
+internal sealed record FailedLoginState(int FailedLoginCount, DateTimeOffset? LockoutEnd);
