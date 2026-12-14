@@ -80,13 +80,17 @@ internal static class WriteRaces
     public static Exception? Translate(DbUpdateException exception, string conflictMessage, string missingReferenceMessage) =>
         exception switch
         {
-            DbUpdateConcurrencyException => new ConflictException(conflictMessage),
-            { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } => new ConflictException(conflictMessage),
+            _ when IsConflict(exception) => new ConflictException(conflictMessage),
             { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } } => new DomainException(missingReferenceMessage),
             _ => null,
         };
 
+    // PostgreSQL aborts one side of a deadlock between two racing writers; rerunning it is as safe as after a
+    // unique violation, because the aborted transaction left nothing behind.
     private static bool IsConflict(DbUpdateException exception) =>
         exception is DbUpdateConcurrencyException
-        || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+        || exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.DeadlockDetected,
+        };
 }
