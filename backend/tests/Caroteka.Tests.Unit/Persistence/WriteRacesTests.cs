@@ -17,6 +17,46 @@ public class WriteRacesTests
     }
 
     [Fact]
+    public void Deadlock_becomes_a_conflict()
+    {
+        var translated = WriteRaces.Translate(Failure(PostgresErrorCodes.DeadlockDetected), "conflict", "missing");
+
+        translated.ShouldBeOfType<ConflictException>().Message.ShouldBe("conflict");
+    }
+
+    [Fact]
+    public async Task Deadlock_on_the_first_attempt_is_retried_once()
+    {
+        await using var db = new DbContext(new DbContextOptionsBuilder().UseNpgsql("Host=localhost").Options);
+        var calls = 0;
+
+        var result = await WriteRaces.RetryOnceOnConflictAsync(
+            db,
+            _ => ++calls == 1 ? throw Failure(PostgresErrorCodes.DeadlockDetected) : Task.FromResult("saved"),
+            "conflict",
+            "missing",
+            TestContext.Current.CancellationToken);
+
+        result.ShouldBe("saved");
+        calls.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Deadlock_on_the_retry_becomes_a_conflict()
+    {
+        await using var db = new DbContext(new DbContextOptionsBuilder().UseNpgsql("Host=localhost").Options);
+
+        var exception = await Should.ThrowAsync<ConflictException>(() => WriteRaces.RetryOnceOnConflictAsync(
+            db,
+            _ => Task.FromException<int>(Failure(PostgresErrorCodes.DeadlockDetected)),
+            "conflict",
+            "missing",
+            TestContext.Current.CancellationToken));
+
+        exception.Message.ShouldBe("conflict");
+    }
+
+    [Fact]
     public void Concurrency_failure_becomes_a_conflict()
     {
         var translated = WriteRaces.Translate(new DbUpdateConcurrencyException("0 rows affected"), "conflict", "missing");
