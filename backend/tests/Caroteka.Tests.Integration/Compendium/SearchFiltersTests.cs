@@ -64,7 +64,7 @@ public class SearchFiltersTests(PostgresFixture database) : CompendiumApiTest(da
         using var authorized = await Client.SendAsync(request, CancellationToken);
 
         Strings(await authorized.Content.ReadFromJsonAsync<JsonElement>(CancellationToken), "schoolsOfMagic").ShouldContain("necromancy");
-        authorized.Headers.CacheControl?.Public.ShouldNotBe(true);
+        authorized.Headers.CacheControl.ShouldNotBeNull().Public.ShouldBeFalse();
         authorized.Headers.CacheControl!.NoStore.ShouldBeTrue();
 
         // The fresh authorized response must not have replaced the anonymous cache entry either.

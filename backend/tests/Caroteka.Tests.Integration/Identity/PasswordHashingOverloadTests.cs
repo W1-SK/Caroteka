@@ -68,7 +68,7 @@ public class PasswordHashingOverloadTests(PostgresFixture database) : DatabaseTe
     private static async Task AssertOverloadedAsync(HttpResponseMessage response)
     {
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        response.Headers.RetryAfter?.Delta.ShouldBe(PasswordHashingGate.RetryAfter);
+        response.Headers.RetryAfter.ShouldNotBeNull().Delta.ShouldBe(PasswordHashingGate.RetryAfter);
         var problem = await ProblemJson.ReadAsync(response);
         problem.GetProperty("status").GetInt32().ShouldBe(503);
         problem.TryGetProperty("traceId", out _).ShouldBeTrue();

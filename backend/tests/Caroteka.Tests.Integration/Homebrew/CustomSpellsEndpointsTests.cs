@@ -140,7 +140,7 @@ public class CustomSpellsEndpointsTests(PostgresFixture database) : CompendiumAp
         {
             using var response = await SendAsync(HttpMethod.Post, Route, jwt, body);
             response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, field);
-            response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+            response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json");
             var errors = (await ReadJsonAsync(response)).GetProperty("errors");
             errors.EnumerateObject().Select(error => error.Name).ShouldContain(name => string.Equals(name, field, StringComparison.OrdinalIgnoreCase), field);
         }

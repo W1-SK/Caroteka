@@ -23,8 +23,8 @@ public class RateLimitingTests
         using var rejected = await client.GetAsync("/does-not-exist", cancellationToken);
 
         rejected.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-        rejected.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
-        rejected.Headers.RetryAfter?.Delta.ShouldNotBeNull();
+        rejected.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json");
+        rejected.Headers.RetryAfter.ShouldNotBeNull().Delta.ShouldNotBeNull();
         rejected.Headers.RetryAfter!.Delta!.Value.ShouldBeGreaterThan(TimeSpan.Zero);
         var problem = await ProblemJson.ReadAsync(rejected);
         problem.GetProperty("status").GetInt32().ShouldBe(429);

@@ -58,7 +58,7 @@ public class NullCollectionElementTests(PostgresFixture database) : DatabaseTest
         using var response = await SendJsonAsync(client, new HttpMethod(method), $"/api/v1/characters/{id}{pathSuffix}", body);
 
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json");
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(_cancellationToken));
         problem.RootElement.GetProperty("errors").TryGetProperty(expectedErrorKey, out _).ShouldBeTrue();
 
@@ -85,7 +85,7 @@ public class NullCollectionElementTests(PostgresFixture database) : DatabaseTest
         using var response = await SendJsonAsync(client, HttpMethod.Put, $"/api/v1/spellbooks/{id}", """{ "title": "Runes", "spells": [null] }""");
 
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json");
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(_cancellationToken));
         problem.RootElement.GetProperty("errors").TryGetProperty("spells[0]", out _).ShouldBeTrue();
 
