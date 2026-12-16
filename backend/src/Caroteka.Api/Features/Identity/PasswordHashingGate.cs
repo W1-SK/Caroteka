@@ -26,13 +26,21 @@ public sealed class PasswordHashingGate : IDisposable
             throw new ServiceUnavailableException("The server is busy processing other sign-in requests. Try again shortly.", RetryAfter);
         }
 
-        return new Slot(_slots);
+        return Slot.Acquired(_slots);
     }
 
     public void Dispose() => _slots.Dispose();
 
-    public readonly struct Slot(SemaphoreSlim slots) : IDisposable
+    // A class with a private constructor: only EnterAsync can create one, and a second Dispose must not release
+    // a slot that another request now holds.
+    public sealed class Slot : IDisposable
     {
-        public void Dispose() => slots.Release();
+        private SemaphoreSlim? _slots;
+
+        private Slot(SemaphoreSlim slots) => _slots = slots;
+
+        internal static Slot Acquired(SemaphoreSlim slots) => new(slots);
+
+        public void Dispose() => Interlocked.Exchange(ref _slots, null)?.Release();
     }
 }

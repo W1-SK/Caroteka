@@ -111,6 +111,21 @@ public sealed class PasswordHasherTests : IDisposable
         using var slot = await gate.EnterAsync(cancellationToken);
     }
 
+    [Fact]
+    public async Task Disposing_a_slot_twice_releases_it_only_once()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var (_, gate) = CreateHasherWithGate(maxConcurrency: 2, queueTimeoutSeconds: 1);
+
+        var first = await gate.EnterAsync(cancellationToken);
+        first.Dispose();
+        first.Dispose();
+
+        using var held1 = await gate.EnterAsync(cancellationToken);
+        using var held2 = await gate.EnterAsync(cancellationToken);
+        await Should.ThrowAsync<ServiceUnavailableException>(() => gate.EnterAsync(cancellationToken));
+    }
+
     private PasswordHasher CreateHasher(int memoryKiB, int iterations, int parallelism, int maxConcurrency) =>
         CreateHasherWithGate(maxConcurrency, queueTimeoutSeconds: 10, memoryKiB, iterations, parallelism).Hasher;
 
