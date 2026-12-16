@@ -126,7 +126,7 @@ Settings come from `appsettings.json`, `appsettings.{Environment}.json`, user se
 | `Auth:PasswordHashing:MaxConcurrency` | `4` | Parallel hash computations; bounds memory use under a login flood. |
 | `Auth:PasswordHashing:QueueTimeoutSeconds` | `10` | Longest wait for a free hashing slot (1–60); after that the request gets `503` with `Retry-After: 5`. |
 | `RateLimiting:Global` / `Auth` / `Join` | `300` / `10` / `5` per `60` s | `PermitLimit` and `WindowSeconds`, per client IP. |
-| `RequestLimits:MaxRequestBodyBytes` | `1048576` (1 MB) | Largest request body accepted by Kestrel (1 B – 30 MB, validated at startup); larger bodies get `413`. Character, spellbook and custom spell writes keep their own lower limits. |
+| `RequestLimits:MaxRequestBodyBytes` | `1048576` (1 MB) | Largest request body accepted by Kestrel (1 B – 30 MB, validated at startup); larger bodies get `413`. Character (512 KB), spellbook (256 KB) and custom spell (64 KB) writes use their own fixed limits instead, whatever this value is: their `[RequestSizeLimit]` replaces the global limit for that request, so lowering this setting does not lower them. |
 | `ApiDocs:Enabled` | `false` (Development: `true`) | Serves `/openapi/v1.json`, `/scalar/v1` and `/docs`. |
 
 See `.env.example` for a production environment file.
