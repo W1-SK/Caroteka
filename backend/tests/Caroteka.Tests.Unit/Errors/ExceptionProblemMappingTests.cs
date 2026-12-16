@@ -30,4 +30,9 @@ public class ExceptionProblemMappingTests
         mapping.Status.ShouldBe(expectedStatus);
         mapping.ExposeMessage.ShouldBe(exposesMessage);
     }
+
+    [Fact]
+    public void Conflict_title_covers_overlapping_writes_and_duplicates() =>
+        ExceptionProblemMapping.For(new ConflictException("Changed by another request."))
+            .Title.ShouldBe("The request conflicts with the current state of the resource.");
 }
